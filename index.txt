@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 미디어 허브</title>
+<!--MH_SELF-->
+<style>
+:root{
+  --bg:#f4f3ef;--surface:#ffffff;--surface-2:#f0eee9;--ink:#17171a;--ink-inv:#ffffff;--muted:#6c6c72;--line:#e2e0da;--line-strong:#17171a;
+  --danger:#e0353d;--yt:#ff2d2d;--ig:#ff8a1f;--x:#1f5cff;
+  --r-lg:18px;--r-md:12px;--r-pill:999px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --fs-xs:12px;--fs-sm:13px;--fs-md:15px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:28px;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
+  --font:"Pretendard","Apple SD Gothic Neo",-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111113;--surface:#1b1b1f;--surface-2:#24242a;--ink:#f3f3f5;--ink-inv:#111113;--muted:#9d9da6;--line:#2c2c33;--line-strong:#f3f3f5;--shadow:none}}
+:root[data-theme="dark"]{--bg:#111113;--surface:#1b1b1f;--surface-2:#24242a;--ink:#f3f3f5;--ink-inv:#111113;--muted:#9d9da6;--line:#2c2c33;--line-strong:#f3f3f5;--shadow:none}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-md);line-height:1.55;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--s4) 72px}
+.pane{display:none}.pane.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="preview" style="display:none;margin-top:16px;padding:12px 14px;border:2px solid var(--line-strong);border-radius:var(--r-md);background:var(--hl-y);font-size:14px;line-height:1.5;color:var(--ink)"><b>여기는 미리보기 화면이에요.</b> claude.ai 안에서는 서버 접속, 썸네일, 다운로드가 막혀 있어요. 실제로 쓸 때는 <a href="https://media-hub-server.onrender.com/" style="font-weight:800">내 서버 주소</a>로 열어 주세요.</div>
+<header>
+<div style="padding:28px 0 0">
+<div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--muted)">MEDIA HUB</div>
+<h1 style="margin:4px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em">내 미디어 허브</h1>
+</div>
+<div style="height:3px;background:var(--line-strong);border-radius:3px;margin:16px 0 12px"></div>
+<nav id="tabs" role="tablist" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none">
+<a href="#dl" data-tab="dl" role="tab" class="tab on" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);background:var(--ink);color:var(--ink-inv);text-decoration:none;font-size:15px;font-weight:700">영상 다운로드</a>
+<a href="#feed" data-tab="feed" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">소식창</a>
+<a href="#ch" data-tab="ch" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">채널 확인</a>
+<a href="#help" data-tab="help" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">사용법</a>
+</nav>
+</header>
+
+<style>
+/* ---------- 공통 디자인 ---------- */
+#tabs::-webkit-scrollbar{display:none}
+#tabs .tab{transition:background .15s,color .15s}
+#tabs .tab.on{background:var(--ink)!important;color:var(--ink-inv)!important}
+#tabs .tab:not(.on){background:transparent!important;color:var(--ink)!important}
+/* ---------- E 형광펜 ---------- */
+:root{--hl-y:#fff176;--hl-p:#ff8fc7;--hl-g:#b9f6ca}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hl-y:rgba(255,226,0,.38)}}
+:root[data-theme="dark"]{--hl-y:rgba(255,226,0,.38)}
+header h1,body .card h2{display:inline-block;padding:0 3px;background:linear-gradient(transparent 55%,var(--hl-y) 55%,var(--hl-y) 92%,transparent 92%)}
+#tabs .tab.on{background:var(--hl-p)!important;color:#17171a!important;border-color:var(--line-strong)!important}
+body .btn.primary{background:#fff176;border:2px solid var(--line-strong);color:#17171a}
+body .pill.on{background:var(--hl-g);border-color:var(--line-strong);color:#17171a}
+a{color:inherit}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5);margin-top:var(--s4);box-shadow:var(--shadow)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.card h2{margin:0;font-size:var(--fs-xl);font-weight:800;letter-spacing:-.02em}
+.sub{margin:var(--s1) 0 var(--s4);color:var(--muted);font-size:var(--fs-sm)}
+.muted{color:var(--muted)}
+.hint{font-size:var(--fs-sm);color:var(--muted);margin:var(--s2) 0 0}
+label,.label{display:block;font-size:var(--fs-sm);font-weight:700;margin:var(--s4) 0 var(--s2)}
+input{width:100%;height:46px;padding:0 var(--s3);border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+input:focus,.btn:focus-visible,.ddbtn:focus-visible{outline:none;border-color:var(--line-strong);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 var(--s4);border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line-strong)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--ink-inv)}
+.btn.sm{height:36px;padding:0 var(--s3);font-size:var(--fs-sm)}
+.btn.block{width:100%}
+.btns{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+.pill{flex:none;height:34px;padding:0 var(--s3);border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--ink);border-color:var(--ink);color:var(--ink-inv)}
+.box{border:1.5px dashed var(--line);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-size:var(--fs-sm);margin-top:var(--s4)}
+details.fold{margin-top:var(--s4);border-top:1px solid var(--line);padding-top:var(--s3)}
+details.fold summary{cursor:pointer;font-weight:700;font-size:var(--fs-md);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{content:"▾";font-size:12px;color:var(--muted);transition:transform .15s}
+details.fold[open] summary::after{transform:rotate(180deg)}
+details.fold summary .muted{font-weight:500;font-size:var(--fs-sm);margin-left:6px}
+pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);overflow-x:auto;font-size:var(--fs-sm);margin:var(--s2) 0 0;white-space:pre-wrap;word-break:break-all}
+.empty{font-size:var(--fs-sm);color:var(--muted);padding:var(--s2) 0;margin:0}
+/* 드롭다운 */
+.dd{position:relative;width:100%;max-width:240px}
+.ddbtn{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);width:100%;height:48px;padding:0 var(--s4);border:2px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-lg);font-weight:800;cursor:pointer}
+.caret{font-size:12px;transition:transform .15s}
+.dd.open .caret{transform:rotate(180deg)}
+.ddlist{position:absolute;left:0;right:0;top:calc(100% + 6px);margin:0;padding:var(--s1);list-style:none;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-md);box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:300px;overflow-y:auto;z-index:30}
+.ddlist li{padding:11px var(--s3);border-radius:8px;font-size:var(--fs-md);cursor:pointer}
+.ddlist li+li{border-top:1px solid var(--line)}
+.ddlist li:hover{background:var(--surface-2)}
+.ddlist li.on{font-weight:800}
+.ddlist li.on::after{content:" ✓"}
+/* 고정 안내 */
+.corner{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;font-size:11px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 10px;opacity:.92;pointer-events:none}
+</style>
+
+<style>
+/* ---------- 영상 다운로드 ---------- */
+.dlgrid{display:grid;gap:0 var(--s5)}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:var(--surface-2);border-radius:var(--r-md);overflow:hidden;margin-top:var(--s3);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-sm);text-align:center;padding:var(--s3)}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.two label{margin-top:var(--s4)}
+</style>
+<div class="pane on" id="pane-dl">
+<section id="dl" class="card">
+<h2>영상 다운로드</h2>
+<p class="sub">구간을 비워 두면 전체를, 시작·끝을 넣으면 그 구간만 받아요.</p>
+<div class="dlgrid">
+<div class="dl-l">
+<label for="url" style="margin-top:0">유튜브 링크</label>
+<input id="url" inputmode="url" placeholder="youtu.be/... 또는 youtube.com/watch?v=...">
+<div class="player" id="player">링크를 넣으면 여기서 미리 볼 수 있어요</div>
+</div>
+<div class="dl-r">
+<div class="two">
+<div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 1:05"></div>
+<div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 2:30"></div>
+</div>
+<span class="label">화질</span>
+<div class="dd" id="dd">
+<button type="button" class="ddbtn" id="ddbtn" aria-haspopup="listbox" aria-expanded="false"><span id="ddval">720p</span><span class="caret">▼</span></button>
+<ul class="ddlist" id="fmt" role="listbox" hidden>
+<li data-v="best" role="option">최고 화질</li>
+<li data-v="2160" role="option">2160p (4K)</li>
+<li data-v="1440" role="option">1440p</li>
+<li data-v="1080" role="option">1080p</li>
+<li data-v="720" role="option" class="on">720p</li>
+<li data-v="480" role="option">480p</li>
+<li data-v="360" role="option">360p</li>
+<li data-v="240" role="option">240p</li>
+<li data-v="144" role="option">144p</li>
+<li data-v="mp3" role="option">소리만 (mp3)</li>
+</ul>
+</div>
+<p class="hint">고른 화질이 없으면 그보다 낮은 것 중 가장 좋은 화질로 받아요.</p>
+<div id="summary" class="box">링크를 넣으면 받을 내용이 여기 정리돼요.</div>
+<div class="btns"><button class="btn primary block" id="make">⤓ 받기</button></div>
+<p class="hint" id="dlmsg">아래 “서버 연결”을 한 번 해 두면 이 버튼으로 바로 받아져요.</p>
+<details id="srvbox" class="fold"><summary><span>서버 연결<span id="srvstate" class="muted">(아직 안 함)</span></span></summary>
+<label for="srv">서버 주소</label><input id="srv" inputmode="url" placeholder="https://media-hub-server.onrender.com">
+<label for="key">비밀번호</label><input id="key" type="password" placeholder="서버에 정한 ACCESS_KEY">
+<div class="btns"><button class="btn" id="srvsave">저장하고 확인</button></div>
+<p class="hint">이 기기에만 저장돼요.</p></details>
+<details class="fold"><summary><span class="muted" style="margin:0">참고: PC에 프로그램을 설치할 수 있을 때 쓰는 명령</span></summary>
+<div class="btns"><button class="btn sm" id="copy">명령 복사</button></div>
+<pre id="cmd">링크를 넣으면 명령이 만들어져요.</pre></details>
+</div>
+</div>
+</section>
+</div>
+
+<style>
+/* ---------- 소식창 ---------- */
+.lane{margin-top:var(--s5)}
+.lane:first-child{margin-top:var(--s2)}
+.lanehead{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
+.lanehead b{font-size:var(--fs-xl);font-weight:900;letter-spacing:-.02em;color:var(--lc)}
+.lanehead i{flex:1;height:3px;border-radius:3px;background:var(--lc)}
+.strip{position:relative}
+.strip::after{content:"";position:absolute;top:0;right:-1px;bottom:0;width:56px;pointer-events:none;background:linear-gradient(to right,transparent,var(--surface))}
+.hrow{display:flex;gap:var(--s3);overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 48px var(--s2) 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hrow::-webkit-scrollbar{display:none}
+.vc{--w:176px;flex:0 0 var(--w);width:var(--w);scroll-snap-align:start;color:var(--ink);text-decoration:none;position:relative}
+.thumb{width:100%;aspect-ratio:16/9;border-radius:var(--r-md);background:var(--surface-2);overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px solid var(--line-strong)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ph{font-size:26px;font-weight:900;color:var(--lc)}
+.vt{font-size:var(--fs-sm);font-weight:700;margin:var(--s2) 0 2px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vm{font-size:var(--fs-xs);color:var(--muted);display:flex;gap:6px;white-space:nowrap;overflow:hidden}
+.vm span:first-child{overflow:hidden;text-overflow:ellipsis}
+.dlb{position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,.7);color:#fff;border-radius:8px;padding:4px 8px;font:inherit;font-size:var(--fs-xs);font-weight:700;cursor:pointer}
+</style>
+<div class="pane" id="pane-feed">
+<section id="feed" class="card">
+<div class="card-head"><h2>소식창</h2><button class="btn sm" id="reload">↻ 새로고침</button></div>
+<p class="sub" id="feedmsg">등록한 채널의 최신 소식이 사이트별로 한 줄씩 보여요. 옆으로 넘겨 보세요.</p>
+<div id="lanes"></div>
+</section>
+</div>
+
+<style>
+/* ---------- 채널 확인 ---------- */
+.filt{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.filt::-webkit-scrollbar{display:none}
+.chgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s5) var(--s2);margin-top:var(--s5)}
+.ch{position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);min-width:0}
+.av{position:relative;overflow:hidden;width:64px;height:64px;border-radius:50%;border:3px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;background:var(--surface-2);color:var(--lc)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surface-2)}
+.cn{display:flex;align-items:baseline;gap:4px;max-width:100%;margin-top:var(--s2);font-size:var(--fs-sm);font-weight:600}
+.cn b{color:var(--lc);font-weight:900;flex:none}
+.cn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.del{position:absolute;top:-6px;right:calc(50% - 40px);width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);background:var(--danger);color:#fff;font-size:15px;line-height:20px;padding:0;display:none;cursor:pointer}
+.editing .del{display:block}
+.editing .ch .av{animation:wob .25s infinite alternate}
+@keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.editing .ch .av{animation:none}}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin-top:var(--s4)}
+.res a{display:block;padding:var(--s3);border:1.5px solid var(--line);border-radius:var(--r-md);text-decoration:none;color:var(--ink);font-size:var(--fs-md);font-weight:700;background:var(--surface)}
+.res a:hover{border-color:var(--line-strong)}
+.res a span{display:block;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
+.inline{display:flex;gap:var(--s2)}
+.inline input{flex:1;min-width:0}
+</style>
+<div class="pane" id="pane-ch">
+<section id="chlist" class="card">
+<div class="card-head"><h2>등록 채널 목록</h2><button class="btn sm" id="editbtn">편집</button></div>
+<p class="sub" id="chcount">사이트별로 골라 볼 수 있어요.</p>
+<div class="filt" id="filt"></div>
+<div class="chgrid" id="list"></div>
+<details id="addbox" class="fold" style="margin-top:var(--s5)"><summary><span>＋ 채널 등록</span></summary>
+<label for="cid">채널·계정·영상 링크</label>
+<input id="cid" inputmode="url" placeholder="예: https://youtube.com/@ww_kr_official">
+<p class="hint" id="detect">유튜브, X, 인스타그램, 틱톡, 스레드, 치지직, SOOP, 트위치, 페이스북, 블로그 등 아무 링크나 돼요.</p>
+<label for="cname">표시 이름 (선택)</label>
+<input id="cname" placeholder="예: 명조 공식">
+<div class="btns"><button class="btn primary" id="add">등록</button></div>
+</details>
+</section>
+<section id="search" class="card">
+<h2>SNS 채널 검색</h2>
+<p class="sub">이름을 넣으면 각 SNS의 검색 결과로 바로 가요. 찾은 채널은 위에서 등록하면 돼요.</p>
+<div class="inline"><input id="q" placeholder="예: 워더링 웨이브" aria-label="검색어"><button class="btn primary" id="go">검색</button></div>
+<div class="res" id="res"></div>
+</section>
+</div>
+
+<style>
+/* ---------- 사용법 ---------- */
+.help h3{font-size:var(--fs-lg);font-weight:800;margin:var(--s5) 0 var(--s2)}
+.help ol,.help ul{margin:0;padding-left:22px;font-size:var(--fs-md)}
+.help li{margin:6px 0}
+.help code{background:var(--surface-2);padding:1px 6px;border-radius:6px;font-size:var(--fs-sm)}
+.helpgrid{display:grid;gap:0 var(--s6)}
+</style>
+<div class="pane" id="pane-help">
+<section class="card help">
+<h2>사용법</h2>
+<p class="sub">처음 한 번만 서버를 올려 두면, 그다음부터는 폰 브라우저에서 바로 써요.</p>
+<div class="helpgrid">
+<div>
+<h3>1. 처음 한 번: 서버 올리기 (무료)</h3>
+<ol>
+<li><b>github.com</b>에 가입하고 <b>New repository</b>를 만들어요. 이름은 <code>media-hub-server</code>, 공개 범위는 <b>Public</b>.</li>
+<li>저장소 화면 → <b>Add file → Upload files</b>로 파일 3개(app.py, requirements.txt, index.html)를 올리고 <b>Commit changes</b>. 폰에서 이름이 app.txt처럼 바뀌면 원래 이름으로 고쳐 주세요.</li>
+<li><b>render.com</b>에 가입해요. 카드 없이 이메일로 돼요.</li>
+<li><b>New → Web Service → Public Git Repository</b>에 저장소 주소(<code>https://github.com/아이디/media-hub-server</code>)를 넣어요.</li>
+<li>Language는 <b>Python 3</b>, Build Command는 <code>pip install -r requirements.txt</code>, Start Command는 <code>uvicorn app:app --host 0.0.0.0 --port $PORT</code>, Instance Type은 <b>Free</b>. Docker는 쓰지 않아요. 아래 <b>Environment Variables</b>에 이름 <code>ACCESS_KEY</code>, 값은 나만 아는 비밀번호를 넣고 <b>Deploy</b>.</li>
+<li><b>Live</b>가 뜨면 화면 위쪽의 <code>https://…onrender.com</code> 주소를 복사해요.</li>
+<li>크롬에서 그 주소를 열어요. 이게 실제로 쓰는 화면이에요. 메뉴의 <b>홈 화면에 추가</b>를 하면 앱처럼 열 수 있어요.</li>
+<li>“영상 다운로드” 탭 → <b>서버 연결</b>에 비밀번호를 넣고 “저장하고 확인”. “(연결됨)”이 뜨면 끝이에요.</li>
+</ol>
+<h3>2. 영상 다운로드</h3>
+<ol>
+<li>유튜브 링크를 붙여 넣어요. 공유 버튼으로 복사한 youtu.be 링크도 돼요.</li>
+<li>구간만 받으려면 시작·끝을 <code>1:05</code>처럼 적어요. 비우면 전체를 받아요.</li>
+<li>화질 버튼(<b>720p ▼</b>)으로 고르고 <b>받기</b>를 누르면, 잠시 뒤 저장 창이 떠요.</li>
+</ol>
+</div>
+<div>
+<h3>3. 소식창</h3>
+<ul>
+<li>등록한 채널의 소식이 You · Insta · X처럼 사이트별로 한 줄씩 보여요. 옆으로 넘겨 보세요.</li>
+<li>유튜브 카드의 <b>⤓ 받기</b>를 누르면 그 영상이 다운로드 칸에 바로 들어가요.</li>
+<li>인스타·X 카드는 누르면 그 계정으로 이동해요.</li>
+<li>새 영상이 안 보이면 <b>↻ 새로고침</b>.</li>
+</ul>
+<h3>4. 채널 확인</h3>
+<ul>
+<li><b>＋ 채널 등록</b>에 채널·계정 링크나 영상 링크를 넣으면 알아서 사이트를 구분해요.</li>
+<li>사이트 버튼(전체 · 유튜브 · 인스타그램 …)으로 골라 볼 수 있어요.</li>
+<li><b>편집</b>을 누르면 × 버튼으로 지울 수 있어요.</li>
+<li><b>SNS 채널 검색</b>에 이름을 넣으면 각 SNS 검색 결과로 바로 가요.</li>
+</ul>
+<h3>잘 안 될 때</h3>
+<ul>
+<li><b>첫 받기가 오래 걸려요:</b> 무료 서버는 15분 동안 안 쓰면 잠들어요. 깨어나는 데 1분쯤 걸리니 잠시 기다려 주세요.</li>
+<li><b>“비밀번호가 맞지 않아요”:</b> 서버 연결의 비밀번호를 ACCESS_KEY와 똑같이 넣어 주세요.</li>
+<li><b>“유튜브가 이 서버 접속을 막았어요”:</b> 시간이 지나면 풀리기도 해요.</li>
+<li>등록한 채널과 설정은 이 기기 브라우저에만 저장돼요.</li>
+</ul>
+</div>
+</div>
+</section>
+</div>
+
+<style>
+/* ---------- 화면 크기별 ---------- */
+@media (max-width:380px){
+  .card{padding:var(--s4)}
+  .chgrid{gap:var(--s4) var(--s1)}
+  .av{width:54px;height:54px;font-size:20px}
+  .vc{--w:156px}
+  #tabs .tab{padding:8px 14px!important;font-size:14px!important}
+}
+@media (min-width:600px){
+  .wrap{padding:0 var(--s5) 72px}
+  h1{font-size:32px!important}
+  .chgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .av{width:72px;height:72px;font-size:26px}
+  .vc{--w:220px}
+  .res{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btn.block{width:auto;min-width:200px}
+}
+@media (min-width:1024px){
+  .wrap{padding:0 var(--s6) 80px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+  header>div:first-child{padding-bottom:0}
+  header>div:nth-child(2){order:3;flex-basis:100%;margin:16px 0 0!important}
+  #tabs{order:2;padding-bottom:2px}
+  .card{padding:var(--s6)}
+  .dlgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+  .dl-l{position:sticky;top:var(--s4)}
+  .two label{margin-top:0}
+  .dl-r>.two:first-child{margin-top:28px}
+  .chgrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .vc{--w:248px}
+  .res{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .helpgrid{grid-template-columns:1fr 1fr}
+}
+</style>
+</div>
+<div class="corner">구글 연동은 안돼요!</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function showTab(t){if(!['dl','feed','ch','help'].includes(t))t='dl';document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t));document.querySelectorAll('#tabs a').forEach(a=>{const on=a.dataset.tab===t;a.classList.toggle('on',on);a.setAttribute('aria-selected',on)});try{localStorage.setItem('mh_tab',t)}catch(e){}window.scrollTo({top:0})}
+document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();showTab(a.dataset.tab)});
+{let t='dl';try{t=localStorage.getItem('mh_tab')||'dl'}catch(e){}showTab(t)}
+function vid(u){u=(u||'').trim();let m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];if(/^[\w-]{11}$/.test(u))return u;return null}
+function secs(t){t=(t||'').trim();if(!t)return null;if(/^\d+(\.\d+)?$/.test(t))return +t;const p=t.split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)}
+function fmt(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+let mode='720';
+function ddOpen(o){$('dd').classList.toggle('open',o);$('fmt').hidden=!o;$('ddbtn').setAttribute('aria-expanded',o)}
+$('ddbtn').onclick=e=>{e.stopPropagation();ddOpen($('fmt').hidden)};
+document.addEventListener('click',()=>ddOpen(false));
+document.querySelectorAll('#fmt li').forEach(c=>c.onclick=e=>{e.stopPropagation();document.querySelectorAll('#fmt li').forEach(d=>d.classList.remove('on'));c.classList.add('on');mode=c.dataset.v;$('ddval').textContent=c.textContent;ddOpen(false);build()});
+function preview(){const id=vid($('url').value);const p=$('player');if(!id){p.innerHTML='링크를 넣으면 여기서 미리 볼 수 있어요';return}
+const s=secs($('start').value),e=secs($('end').value);let q='?rel=0';if(s>0)q+='&start='+Math.floor(s);if(e>0)q+='&end='+Math.floor(e);
+p.innerHTML='<iframe src="https://www.youtube.com/embed/'+id+q+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
+function build(){const id=vid($('url').value);const out=$('cmd'),sm=$('summary');const bad=t=>{out.textContent=t;sm.textContent=t};if(!id){bad('유튜브 링크를 확인해 주세요.');return}
+const s=secs($('start').value),e=secs($('end').value);
+if(Number.isNaN(s)||Number.isNaN(e)){bad('시간은 1:05 또는 65처럼 적어 주세요.');return}
+if(s!=null&&e!=null&&e<=s){bad('끝 시간이 시작보다 뒤여야 해요.');return}
+const q=mode==='mp3'?'소리만 (mp3)':mode==='best'?'최고 화질':(mode==='2160'?'4K':mode+'p');
+const rg=(s==null&&e==null)?'영상 전체':((s!=null?fmt(s):'처음')+' ~ '+(e!=null?fmt(e):'끝')+(s!=null&&e!=null?' ('+fmt(e-s)+' 분량)':''));
+sm.innerHTML='<b>받을 내용</b><br>화질: '+q+'<br>구간: '+rg;
+const url='https://www.youtube.com/watch?v='+id;let c='yt-dlp ';
+if(mode==='mp3')c+='-x --audio-format mp3 ';else if(mode==='best')c+='-f "bv*+ba/b" --merge-output-format mp4 ';else c+='-f "bv*[height<='+mode+']+ba/b[height<='+mode+']" --merge-output-format mp4 ';
+let name='%(title)s';
+if(s!=null||e!=null){const a=s!=null?fmt(s):'0:00',b=e!=null?fmt(e):'inf';c+='--download-sections "*'+a+'-'+b+'" --force-keyframes-at-cuts ';name+=' ['+a.replace(/:/g,'.')+'-'+b.replace(/:/g,'.')+']'}
+c+='-o "'+name+'.%(ext)s" "'+url+'"';out.textContent=c}
+['url','start','end'].forEach(k=>$(k).addEventListener('change',()=>{preview();build()}));
+$('url').addEventListener('input',()=>{if(vid($('url').value)){preview();build()}});
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
+const SELF=!!window.MH_SELF;if(!SELF)$('preview').style.display='block';
+function srv(){return SELF?location.origin:(ls('mh_srv')||'https://media-hub-server.onrender.com').replace(/\/+$/,'')}
+$('srv').value=srv();if(SELF){$('srv').readOnly=true}$('key').value=ls('mh_key');
+function srvLabel(t){$('srvstate').textContent=t}
+if(srv())srvLabel('(저장됨)');
+$('srvsave').onclick=async()=>{let s=SELF?location.origin:$('srv').value.trim().replace(/\/+$/,'');if(s&&!/^https?:\/\//.test(s))s='https://'+s;$('srv').value=s;ls('mh_srv',s);ls('mh_key',$('key').value);srvLabel('(확인 중… 잠든 서버는 1분쯤 걸려요)');
+try{const r=await fetch(s+'/health',{cache:'no-store'});const j=await r.json();srvLabel(j.ok?'(연결됨)':'(응답이 이상해요)');if(j.ok)refresh()}catch(e){srvLabel('(연결 안 됨: 주소를 확인해 주세요)')}};
+$('make').onclick=()=>{build();const id=vid($('url').value),m=$('dlmsg');if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
+if(!srv()||!ls('mh_key')){$('srvbox').open=true;m.textContent='먼저 서버 주소와 비밀번호를 저장해 주세요.';return}
+const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number.isNaN(e)||(s!=null&&e!=null&&e<=s)){m.textContent='구간을 확인해 주세요.';return}
+const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',String(s));if(e!=null)p.set('end',String(e));
+m.textContent='서버가 받아서 자르는 중이에요. 길이에 따라 몇십 초에서 몇 분 걸리고, 끝나면 저장 창이 떠요.';
+const a=document.createElement('a');a.href=srv()+'/download?'+p.toString();a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+$('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};
+
+const NAMES={yt:'유튜브',x:'X',ig:'인스타그램',tt:'틱톡',th:'스레드',cz:'치지직',soop:'SOOP',tw:'트위치',fb:'페이스북',nb:'네이버 블로그',web:'웹사이트'};
+function detect(raw){let s=(raw||'').trim();if(!s)return null;
+if(/^UC[\w-]{22}$/.test(s))return{p:'yt',h:s,link:'https://www.youtube.com/channel/'+s};
+if(/^@[\w.]+$/.test(s))return{p:'yt',h:s,link:'https://www.youtube.com/'+s};
+if(!/^https?:\/\//i.test(s))s='https://'+s;let u;try{u=new URL(s)}catch(e){return null}
+if(u.protocol!=='https:'&&u.protocol!=='http:')return null;
+const host=u.hostname.replace(/^(www\.|m\.)/,'');const seg=u.pathname.split('/').filter(Boolean);const link=u.href;
+if(host==='youtu.be'||(/(^|\.)youtube\.com$/.test(host)&&/^(watch|shorts|live|embed)$/.test(seg[0]||''))){const v=vid(link);if(v)return{p:'yt',h:'영상 링크',video:v,link}}
+if(/(^|\.)youtube\.com$/.test(host)){const m=u.pathname.match(/\/channel\/(UC[\w-]{22})/);if(m)return{p:'yt',h:m[1],id:m[1],link};return{p:'yt',h:seg[0]&&seg[0]!=='watch'?decodeURIComponent(seg[0]):host,link}}
+if(host==='x.com'||host==='twitter.com')return{p:'x',h:'@'+(seg[0]||''),link};
+if(host==='instagram.com')return{p:'ig',h:'@'+(seg[0]||''),link};
+if(host==='tiktok.com')return{p:'tt',h:seg[0]||'',link};
+if(/threads\.(net|com)$/.test(host))return{p:'th',h:seg[0]||'',link};
+if(host==='chzzk.naver.com')return{p:'cz',h:seg[seg.length-1]||'',link};
+if(/sooplive\.co\.kr$|afreecatv\.com$/.test(host)){const id=(seg[0]||'').replace(/[^\w]/g,'');return{p:'soop',h:seg[0]||host,link,img:id?'https://stimg.sooplive.co.kr/LOGO/'+id.slice(0,2)+'/'+id+'/'+id+'.jpg':''}}
+if(host==='twitch.tv')return{p:'tw',h:seg[0]||'',link};
+if(host==='facebook.com')return{p:'fb',h:seg[0]||'',link};
+if(host==='blog.naver.com')return{p:'nb',h:seg[0]||'',link};
+return{p:'web',h:host,link}}
+$('cid').addEventListener('input',()=>{const d=detect($('cid').value);$('detect').textContent=d?(d.video?'유튜브 영상 링크 · 등록하면 이 영상의 채널을 찾아서 등록해요':NAMES[d.p]+' · '+d.h+(d.id?' (최신 영상 바로 재생 가능)':'')):'유튜브, X, 인스타그램, 틱톡, 스레드, 치지직, SOOP, 트위치, 페이스북, 블로그 등 아무 링크나 돼요.'});
+let mem=[];function load(){try{return JSON.parse(localStorage.getItem('mh_ch')||'[]')}catch(e){return mem}}
+function save(a){mem=a;try{localStorage.setItem('mh_ch',JSON.stringify(a))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const LANES=[['yt','You','#ff2d2d'],['ig','Insta','#ff8a1f'],['x','X','#1f5cff'],['th','Threads','#888'],['tt','TikTok','#13c2c2'],['cz','치지직','#00b86b'],['soop','SOOP','#2b6cff'],['tw','Twitch','#9146ff'],['fb','Facebook','#1877f2'],['nb','Blog','#03c75a'],['web','Web','#888']];
+function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return '';if(d<3600)return Math.max(1,Math.floor(d/60))+'분 전';if(d<86400)return Math.floor(d/3600)+'시간 전';if(d<86400*30)return Math.floor(d/86400)+'일 전';if(d<86400*365)return Math.floor(d/86400/30)+'달 전';return Math.floor(d/86400/365)+'년 전'}
+let cache={};
+function card(o){return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">⤓ 받기</button>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
+const MARK={yt:'Y',ig:'In',x:'X',th:'Th',tt:'Tk',cz:'치',soop:'S',tw:'Tw',fb:'f',nb:'B',web:'W'};
+let filt='all',editing=false;
+function col(p){const L=LANES.find(l=>l[0]===p);return L?L[2]:'#888'}
+function renderList(a){const ps=LANES.map(l=>l[0]).filter(p=>a.some(c=>c.p===p));if(filt!=='all'&&!ps.includes(filt))filt='all';
+$('filt').innerHTML=a.length?[['all','전체',a.length]].concat(ps.map(p=>[p,NAMES[p],a.filter(c=>c.p===p).length])).map(([k,n,c])=>'<button data-f="'+k+'" class="pill'+(filt===k?' on':'')+'">'+esc(n)+' '+c+'</button>').join(''):'';
+$('filt').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;renderList(load())});
+const shown=a.map((c,i)=>[c,i]).filter(([c])=>filt==='all'||c.p===filt);
+$('chcount').textContent=a.length?('등록한 채널 '+a.length+'개 · 사이트별로 골라 볼 수 있어요.'):'아직 등록한 채널이 없어요. 아래 “채널 등록”에서 추가해 주세요.';
+$('list').className='chgrid'+(editing?' editing':'');
+$('list').innerHTML=shown.map(([c,i])=>{const nm=c.n||c.h||'';const ini=nm.replace(/^@/,'').trim().slice(0,1).toUpperCase()||MARK[c.p];
+return '<a class="ch" style="--lc:'+col(c.p)+'" target="_blank" rel="noopener" href="'+esc(c.link||'#')+'"><div class="av">'+(c.img?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(c.img)+'" onerror="this.remove()">':'')+'<span>'+esc(ini)+'</span></div><div class="cn"><b>'+esc(MARK[c.p]||'W')+'</b><span>'+esc(nm)+'</span></div><button class="del" data-i="'+i+'" title="삭제">×</button></a>'}).join('');
+$('list').querySelectorAll('.del').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const a=load();a.splice(+b.dataset.i,1);save(a);render()});
+$('list').querySelectorAll('.ch').forEach(x=>x.addEventListener('click',e=>{if(editing)e.preventDefault()}))}
+$('editbtn').onclick=()=>{editing=!editing;$('editbtn').textContent=editing?'완료':'편집';renderList(load())};
+function render(){const a=load();
+renderList(a);
+if(!a.length){$('lanes').innerHTML='<p class="empty">“채널 확인” 탭에서 채널을 등록하면 여기에 소식이 모여요.</p>';return}
+$('lanes').innerHTML=LANES.filter(L=>a.some(c=>c.p===L[0])).map(([p,label,col])=>{const chs=a.filter(c=>c.p===p);let cards=[];
+if(p==='yt'){chs.forEach(c=>{const f=c.id&&cache[c.id];if(f&&f.items)f.items.forEach(v=>cards.push({t:+new Date(v.published),href:'https://www.youtube.com/watch?v='+v.id,img:'https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg',title:v.title,ch:c.n||f.channel||c.h,when:ago(v.published),vid:v.id}));else cards.push({t:0,href:c.link,title:f&&f.err?f.err:(srv()?'불러오는 중…':'서버를 연결하면 최신 영상이 보여요'),ch:c.n||c.h,ph:'▶'})});cards.sort((x,y)=>y.t-x.t)}
+else chs.forEach(c=>cards.push({href:c.link,title:'최신 글 보러 가기',ch:c.n||c.h,ph:label[0]}));
+return '<div class="lane" style="--lc:'+col+'"><div class="lanehead"><b>'+label+'</b><i></i></div><div class="strip"><div class="hrow">'+cards.map(card).join('')+'</div></div></div>'}).join('');
+$('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;preview();build();showTab('dl')})}
+async function refresh(){const a=load();if(!srv()||!ls('mh_key'))return render();let changed=false;
+for(const c of a){if(c.p==='yt'&&!c.id){try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));const j=await r.json();if(j.channel_id){c.id=j.channel_id;if(c.video){if(j.name&&!c.n)c.h=j.name;c.link='https://www.youtube.com/channel/'+j.channel_id;delete c.video}changed=true}}catch(e){}}}
+await Promise.all(a.filter(c=>!c.img&&!c.noimg&&!c.video).map(async c=>{try{const r=await fetch(srv()+'/avatar?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));if(!r.ok)return;const j=await r.json();if(j.image&&/^https:\/\//.test(j.image))c.img=j.image;else c.noimg=1;changed=true}catch(e){}}));
+if(changed)save(a);render();
+await Promise.all(a.filter(c=>c.id).map(async c=>{try{const r=await fetch(srv()+'/feed?'+new URLSearchParams({channel_id:c.id,key:ls('mh_key')}));const j=await r.json();cache[c.id]=r.ok?j:{err:j.detail||'불러오지 못했어요'}}catch(e){cache[c.id]={err:'서버에 연결하지 못했어요'}}}));render()}
+$('reload').onclick=refresh;
+function say(t,bad){const e=$('detect');e.textContent=t;e.style.color=bad?'var(--danger)':'';e.style.fontWeight=bad?'700':''}
+$('add').onclick=async()=>{const d=detect($('cid').value);if(!d){say('링크를 확인해 주세요.',true);return}
+if(d.video){$('detect').textContent='영상의 채널을 찾는 중이에요…';try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+d.video));const j=await r.json();if(j.author_url){d.link=j.author_url;d.h=j.author_name||j.author_url.split('/').pop()}}catch(e){}
+if(srv()&&ls('mh_key')){try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:'https://www.youtube.com/watch?v='+d.video,key:ls('mh_key')}));const j=await r.json();if(j.channel_id){d.id=j.channel_id;if(j.name&&d.h==='영상 링크')d.h=j.name;if(!/youtube\.com\/(@|channel)/.test(d.link))d.link='https://www.youtube.com/channel/'+j.channel_id}}catch(e){}}
+if(d.h==='영상 링크'){d.h='영상에서 찾을 채널';d.link='https://www.youtube.com/watch?v='+d.video}else delete d.video}
+if(d.p==='yt'&&!d.id&&srv()&&ls('mh_key')){$('detect').textContent='서버에서 채널을 찾는 중이에요…';try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:d.link,key:ls('mh_key')}));const j=await r.json();if(j.channel_id)d.id=j.channel_id}catch(e){}}
+const a=load();a.unshift(Object.assign(d,{n:$('cname').value.trim()}));save(a);$('cid').value='';$('cname').value='';const pend=!!d.video;refresh();say(pend?'등록했어요. 영상의 채널 이름은 서버를 연결하면 자동으로 찾아서 바뀌어요.':'등록했어요.',false)};
+refresh();
+
+const S=[['유튜브 채널',q=>'https://www.youtube.com/results?search_query='+q+'&sp=EgIQAg%3D%3D'],['유튜브 영상',q=>'https://www.youtube.com/results?search_query='+q],['X 계정',q=>'https://x.com/search?q='+q+'&f=user'],['인스타그램',q=>'https://www.instagram.com/explore/search/keyword/?q='+q],['틱톡',q=>'https://www.tiktok.com/search/user?q='+q],['스레드',q=>'https://www.threads.net/search?q='+q],['치지직',q=>'https://chzzk.naver.com/search?query='+q]];
+function go(){const v=$('q').value.trim();if(!v)return;const q=encodeURIComponent(v);$('res').innerHTML=S.map(s=>'<a target="_blank" rel="noopener" href="'+s[1](q)+'">'+s[0]+'<span>“'+esc(v)+'” 검색</span></a>').join('')}
+$('go').onclick=go;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+})();
+</script>
+</body>
+</html>
