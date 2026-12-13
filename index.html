@@ -174,8 +174,8 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
 .acts a,.acts button{border:none;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:4px 8px;font:inherit;font-size:var(--fs-xs);font-weight:700;cursor:pointer;text-decoration:none;line-height:1.4}
 .vc[data-play]{cursor:pointer}
-#player{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:8px}
-#player.on{display:flex}
+#pover{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:8px}
+#pover.on{display:flex}
 #pbox{background:var(--surface);border:2px solid var(--line-strong);border-radius:var(--r-md);padding:8px;width:var(--pw,92vw);max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:6px;min-width:240px}
 @media (pointer:fine){#pbox{resize:both;overflow:auto}}
 #pbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -191,7 +191,7 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <div class="card-head"><h2>소식창</h2><button class="btn sm" id="reload">↻ 새로고침</button></div>
 <p class="sub" id="feedmsg">등록한 채널의 최신 소식이 사이트별로 한 줄씩 보여요. 옆으로 넘겨 보세요.</p>
 <div id="lanes"></div>
-<div id="player" aria-hidden="true"><div id="pbox"><div id="pbar"><b id="ptitle"></b><input type="range" id="psize" min="30" max="100" step="1" aria-label="크기"><button id="pfull" title="전체 화면">⛶</button><a id="popen" target="_blank" rel="noopener">↗ 원본</a><button id="pclose" title="닫기">✕</button></div><iframe id="pframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+<div id="pover" aria-hidden="true"><div id="pbox"><div id="pbar"><b id="ptitle"></b><input type="range" id="psize" min="30" max="100" step="1" aria-label="크기"><button id="pfull" title="전체 화면">⛶</button><a id="popen" target="_blank" rel="noopener">↗ 원본</a><button id="pclose" title="닫기">✕</button></div><iframe id="pframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
 </section>
 </div>
 
@@ -426,12 +426,12 @@ function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return '';if(d<
 let cache={};
 function handle(c){try{return decodeURIComponent(new URL(c.link).pathname.split('/').filter(Boolean)[0]||'').replace(/^@/,'')}catch(e){return (c.h||'').replace(/^@/,'')}}
 function card(o){const emb=o.emb||(o.vid?'https://www.youtube-nocookie.com/embed/'+o.vid+'?autoplay=1&playsinline=1':'');return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"'+(emb&&SELF?' data-play="'+esc(emb)+'" data-r="'+esc(o.ratio||'16/9')+'" data-t="'+esc(o.title)+'"':'')+'><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(emb&&SELF||o.vid?'<div class="acts">'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">⤓ 받기</button>':'')+(emb&&SELF?'<button class="gob" data-h="'+esc(o.href)+'">↗ 원본</button>':'')+'</div>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
-function openPlayer(src,t,href,r){$('ptitle').textContent=t||'';$('popen').href=href||src;$('pbox').style.setProperty('--pr',r||'16/9');$('pframe').src=src;$('player').classList.add('on');$('player').setAttribute('aria-hidden','false')}
-function closePlayer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('pframe').src='about:blank';$('player').classList.remove('on');$('player').setAttribute('aria-hidden','true')}
+function openPlayer(src,t,href,r){$('ptitle').textContent=t||'';$('popen').href=href||src;$('pbox').style.setProperty('--pr',r||'16/9');$('pframe').src=src;$('pover').classList.add('on');$('pover').setAttribute('aria-hidden','false')}
+function closePlayer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('pframe').src='about:blank';$('pover').classList.remove('on');$('pover').setAttribute('aria-hidden','true')}
 function psize(v){v=Math.min(100,Math.max(30,+v||92));$('psize').value=v;$('pbox').style.setProperty('--pw',v+'vw');$('pbox').style.width='';$('pbox').style.height='';try{localStorage.setItem('mh_psize',v)}catch(e){}}
 psize(ls('mh_psize')||92);$('psize').oninput=e=>psize(e.target.value);
-$('pclose').onclick=closePlayer;$('player').onclick=e=>{if(e.target.id==='player')closePlayer()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('player').classList.contains('on'))closePlayer()});
+$('pclose').onclick=closePlayer;$('pover').onclick=e=>{if(e.target.id==='pover')closePlayer()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pover').classList.contains('on'))closePlayer()});
 $('pfull').onclick=()=>{const b=$('pbox');if(document.fullscreenElement)document.exitFullscreen();else if(b.requestFullscreen)b.requestFullscreen().catch(()=>{});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()};
 const MARK={yt:'Y',ig:'In',x:'X',th:'Th',tt:'Tk',cz:'치',soop:'S',tw:'Tw',fb:'f',nb:'B',web:'W'};
 let filt='all',editing=false;
