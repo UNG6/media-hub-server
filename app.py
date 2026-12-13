@@ -363,3 +363,31 @@ def feed(channel_id: str, key: str):
             "published": en.findtext("a:published", "", ns),
         })
     return JSONResponse({"channel": root.findtext("a:title", "", ns), "items": items})
+
+
+@app.get("/xfeed")
+def xfeed(user: str, key: str):
+    """X(트위터) 계정의 최근 글을 로그인 없이 가져온다. X가 막으면 실패할 수 있다."""
+    check_key(key)
+    if not re.fullmatch(r"\w{1,15}", user):
+        raise HTTPException(400, "X 아이디가 올바르지 않아요.")
+    try:
+        html = get_text("https://syndication.twitter.com/srv/timeline-profile/screen-name/" + user)
+        m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+        data = json.loads(m.group(1)) if m else {}
+    except Exception:
+        data = {}
+    entries = (((data.get("props") or {}).get("pageProps") or {}).get("timeline") or {}).get("entries") or []
+    items = []
+    for e in entries:
+        t = ((e.get("content") or {}).get("tweet")) or {}
+        tid = t.get("id_str")
+        if not tid:
+            continue
+        media = ((t.get("extended_entities") or t.get("entities") or {}).get("media")) or []
+        img = next((x.get("media_url_https") for x in media if x.get("media_url_https")), "")
+        text = re.sub(r"\s*https://t\.co/\w+$", "", t.get("full_text") or t.get("text") or "")
+        items.append({"id": tid, "text": text, "time": t.get("created_at", ""), "img": img})
+    if not items:
+        raise HTTPException(502, "X가 로그인 없이는 글을 안 보여 줘요. 원본에서 봐 주세요.")
+    return JSONResponse({"items": items[:20]})
