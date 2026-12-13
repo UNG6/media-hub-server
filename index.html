@@ -178,10 +178,10 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 #pover.on{display:flex}
 #pbox{background:var(--surface);border:2px solid var(--line-strong);border-radius:var(--r-md);padding:8px;width:var(--pw,92vw);max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:6px;min-width:240px}
 @media (pointer:fine){#pbox{resize:both;overflow:auto}}
-#pbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#pbar b{flex:1 1 120px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pbar input[type=range]{flex:1 1 110px;accent-color:#ff2d2d}
-#pbar button,#pbar a{border:2px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;text-decoration:none}
+#pbar,#pctl{display:flex;align-items:center;gap:6px}
+#pbar b{flex:1 1 0;min-width:0;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pctl input[type=range]{flex:1 1 0;min-width:60px;accent-color:#ff2d2d}
+#pbar button,#pctl button,#pctl a{border:2px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;text-decoration:none}
 #pframe{width:100%;aspect-ratio:var(--pr,16/9);max-height:calc(100vh - 90px);border:0;background:#000;display:block;flex:none}
 #pbox:fullscreen{width:100vw;height:100vh;border-radius:0}
 #pbox:fullscreen #pframe{aspect-ratio:auto;height:100%}
@@ -191,7 +191,7 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <div class="card-head"><h2>소식창</h2><button class="btn sm" id="reload">↻ 새로고침</button></div>
 <p class="sub" id="feedmsg">등록한 채널의 최신 소식이 사이트별로 한 줄씩 보여요. 옆으로 넘겨 보세요.</p>
 <div id="lanes"></div>
-<div id="pover" aria-hidden="true"><div id="pbox"><div id="pbar"><b id="ptitle"></b><input type="range" id="psize" min="30" max="100" step="1" aria-label="크기"><button id="pfull" title="전체 화면">⛶</button><a id="popen" target="_blank" rel="noopener">↗ 원본</a><button id="pclose" title="닫기">✕</button></div><iframe id="pframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+<div id="pover" aria-hidden="true"><div id="pbox"><div id="pbar"><b id="ptitle"></b><button id="pclose" title="닫기">✕</button></div><div id="pctl"><input type="range" id="psize" min="30" max="100" step="1" aria-label="크기"><button id="pfull" title="전체 화면">⛶</button><a id="popen" target="_blank" rel="noopener">↗ 원본</a></div><iframe id="pframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
 </section>
 </div>
 
@@ -379,23 +379,24 @@ if(srv())srvLabel('(저장됨)');
 $('srvsave').onclick=async()=>{let s=SELF?location.origin:$('srv').value.trim().replace(/\/+$/,'');if(s&&!/^https?:\/\//.test(s))s='https://'+s;$('srv').value=s;ls('mh_srv',s);ls('mh_key',$('key').value);srvLabel('(확인 중… 잠든 서버는 1분쯤 걸려요)');
 try{const r=await fetch(s+'/health',{cache:'no-store'});const j=await r.json();srvLabel(j.ok?'(연결됨)':'(응답이 이상해요)');if(j.ok)refresh()}catch(e){srvLabel('(연결 안 됨: 주소를 확인해 주세요)')}};
 let busy=false;
-$('make').onclick=async()=>{build();const id=vid($('url').value),m=$('dlmsg');m.style.color='';if(busy)return;if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
+let ctl=null;
+$('make').onclick=async()=>{build();const id=vid($('url').value),m=$('dlmsg');m.style.color='';if(busy){if(ctl)ctl.abort();return}if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
 if(!srv()||!ls('mh_key')){$('srvbox').open=true;m.textContent='먼저 서버 주소와 비밀번호를 저장해 주세요.';return}
 const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number.isNaN(e)||(s!=null&&e!=null&&e<=s)){m.textContent='구간을 확인해 주세요.';return}
 const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',fmt(Math.floor(s)));if(e!=null)p.set('end',fmt(Math.ceil(e)));
 const url=srv()+'/download?'+p.toString();
 if(!SELF){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();m.textContent='서버 화면에서 받아 주세요.';return}
 const bad=t=>{m.textContent=t;m.style.color='var(--danger)'};
-busy=true;$('make').disabled=true;const t0=Date.now();const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent='서버가 영상을 받아서 자르는 중이에요… '+Math.round((Date.now()-t0)/1000)+'초 (잠든 서버는 1분쯤 더 걸려요)'},1000);m.dataset.recv='';
-try{const r=await fetch(url);
+busy=true;ctl=new AbortController();$('make').textContent='✕ 받기 취소';const t0=Date.now();const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent='서버가 영상을 받아서 자르는 중이에요… '+Math.round((Date.now()-t0)/1000)+'초 (잠든 서버는 1분쯤 더 걸려요)'},1000);m.dataset.recv='';
+try{const r=await fetch(url,{signal:ctl.signal});
 if(!r.ok){let d='';try{d=(await r.json()).detail}catch(x){}bad(d||('받지 못했어요 (오류 '+r.status+').'));return}
 const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;m.dataset.recv='1';
 for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;m.textContent='휴대폰으로 옮기는 중… '+(got/1048576).toFixed(1)+'MB'+(total?' / '+(total/1048576).toFixed(1)+'MB':'')}
 let name='video.mp4';const cd=r.headers.get('content-disposition')||'';const mm=cd.match(/filename\*=utf-8''([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);if(mm){try{name=decodeURIComponent(mm[1])}catch(x){name=mm[1]}}
 const blob=new Blob(parts);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 m.textContent='다 됐어요! '+name+' 저장 창을 확인해 주세요.'}
-catch(x){bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
-finally{clearInterval(tick);busy=false;$('make').disabled=false;m.dataset.recv=''}};
+catch(x){if(x&&x.name==='AbortError'){m.textContent='받기를 취소했어요.';m.style.color=''}else bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
+finally{clearInterval(tick);busy=false;ctl=null;$('make').textContent='⤓ 받기';m.dataset.recv=''}};
 $('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};
 
 const NAMES={yt:'유튜브',x:'X',ig:'인스타그램',tt:'틱톡',th:'스레드',cz:'치지직',soop:'SOOP',tw:'트위치',fb:'페이스북',nb:'네이버 블로그',web:'웹사이트'};
