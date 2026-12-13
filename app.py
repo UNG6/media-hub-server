@@ -483,14 +483,21 @@ def _x_syndication(user: str) -> list[dict]:
         return []
 
 
+X_CACHE: dict[str, list] = {}
+
+
 @app.get("/xfeed")
 def xfeed(user: str, key: str):
     """X(트위터) 계정의 최근 글을 로그인 없이 가져온다. 여러 길을 차례로 시도한다."""
     check_key(key)
     if not re.fullmatch(r"\w{1,15}", user):
         raise HTTPException(400, "X 아이디가 올바르지 않아요.")
-    for way in (_x_fx, _x_rss, _x_syndication):
-        items = way(user)
-        if items:
-            return JSONResponse({"items": items[:20]})
+    for _ in range(2):
+        for way in (_x_fx, _x_rss, _x_syndication):
+            items = way(user)
+            if items:
+                X_CACHE[user.lower()] = items[:20]
+                return JSONResponse({"items": items[:20]})
+    if user.lower() in X_CACHE:
+        return JSONResponse({"items": X_CACHE[user.lower()], "stale": True})
     raise HTTPException(502, "X가 지금은 글을 안 보여 줘요. 원본에서 봐 주세요.")
