@@ -98,55 +98,130 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 </style>
 
 <style>
-/* ---------- 영상 다운로드 ---------- */
-.dlgrid{display:grid;gap:0 var(--s5)}
+/* ---------- 클립 박물관 (D1: 왼쪽 등록, 오른쪽 전시 도록) ---------- */
+.rowhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+.mus{display:grid;gap:var(--s4);margin-top:var(--s4);align-items:start}
+.mus>.card{margin-top:0;border:2px solid var(--line-strong)}
 .player{position:relative;width:100%;aspect-ratio:16/9;background:var(--surface-2);border-radius:var(--r-md);overflow:hidden;margin-top:var(--s3);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-sm);text-align:center;padding:var(--s3)}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
-.two label{margin-top:var(--s4)}
-.rowhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s4);margin:var(--s4) 0}
-.clip{position:relative;cursor:pointer}
-.clip .thumb{position:relative;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:var(--surface-2);border:2px solid var(--line-strong)}
-.clip .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.clip .rg{position:absolute;right:6px;bottom:6px;background:var(--ink);color:var(--ink-inv);font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
-.clip .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.clip b{display:block;margin-top:6px;font-size:var(--fs-sm);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.clip .cx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;line-height:1}
-.cempty{grid-column:1/-1;color:var(--muted);font-size:var(--fs-sm);padding:var(--s4);border:2px dashed var(--line);border-radius:var(--r-md);text-align:center}
+.rtabs{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--line-strong);border-radius:var(--r-md);overflow:hidden;margin:var(--s4) 0 var(--s2)}
+.rtabs button{font:inherit;font-weight:800;font-size:var(--fs-md);min-height:44px;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
+.rtabs button+button{border-left:2px solid var(--line-strong)}
+.rtabs button.on{background:var(--hl-y);color:#17171a}
+.rtabs button:focus-visible{outline:3px solid var(--hl-p);outline-offset:-3px}
+.rp{display:none}.rp.on{display:block}
+.drop{border:2px dashed var(--line-strong);border-radius:var(--r-md);padding:var(--s4);text-align:center;background:var(--surface-2);cursor:pointer;min-height:110px;display:grid;place-items:center}
+.drop.over{background:color-mix(in srgb,var(--hl-y) 55%,var(--surface))}
+.drop:focus-visible{outline:none;box-shadow:0 0 0 3px var(--hl-p)}
+.drop b{display:block}
+.paste{margin-top:var(--s2);border:1.5px solid var(--line);border-radius:var(--r-md);padding:12px 14px;min-height:46px;color:var(--muted);font-size:16px;outline:none;caret-color:transparent}
+.paste:focus{border-color:var(--line-strong)}
+.mq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:var(--s3)}
+.mq:empty{display:none}
+.mq .it{position:relative}
+.mq .th{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:8px;border:2px solid var(--line-strong);background:#000}
+.mq .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;font-size:12px;cursor:pointer;padding:0}
+.mq .sz{font-size:11px;font-weight:700;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kd{position:absolute;left:4px;top:4px;font-size:10px;font-weight:800;border:2px solid var(--line-strong);border-radius:999px;padding:2px 6px;color:#17171a}
+.kd.img,.bd.img{background:var(--hl-p)}.kd.vid,.bd.vid{background:#a8d8ff}
+.meter{margin-top:var(--s4);font-size:12px;color:var(--muted)}
+.meter .tr{height:10px;border:2px solid var(--line-strong);border-radius:999px;overflow:hidden;background:var(--surface-2);margin-top:5px}
+.meter .tr i{display:block;height:100%;width:0;background:var(--hl-g)}
+.mmsg{min-height:20px}
+.seg{display:inline-flex;border:2px solid var(--line-strong);border-radius:999px;overflow:hidden;vertical-align:top;margin:0 var(--s2) var(--s2) 0}
+.seg button{font:inherit;font-size:var(--fs-sm);font-weight:700;min-height:36px;padding:0 12px;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:2px solid var(--line-strong)}
+.seg button.on{background:var(--hl-y);color:#17171a}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--s2)}
+.cats:empty{display:none}
+.crow{display:grid;grid-template-columns:32px 96px minmax(0,1fr) 36px;gap:10px;align-items:center;border-top:2px solid var(--line-strong);padding:10px 0;cursor:pointer}
+.crow:last-child{border-bottom:2px solid var(--line-strong)}
+.crow:hover{background:color-mix(in srgb,var(--hl-y) 22%,transparent)}
+.crow:focus-visible{outline:3px solid var(--hl-p);outline-offset:-3px}
+.crow .no{font:800 18px/1 ui-monospace,Menlo,monospace}
+.crow .tb{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;border:2px solid var(--line-strong);overflow:hidden;background:var(--surface-2)}
+.crow .tb img,.crow .tb video{width:100%;height:100%;object-fit:cover;display:block}
+.crow .tb.fit img,.crow .tb.fit video{object-fit:contain}
+.crow .tb.vd::after{content:"";position:absolute;inset:0;margin:auto;width:0;height:0;border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;filter:drop-shadow(0 0 2px #000a)}
+.crow .nm b{display:block;font-size:var(--fs-sm);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.crow .nm small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.bd{display:inline-block;font:700 11px/1 ui-monospace,Menlo,monospace;background:var(--hl-g);color:#17171a;border:2px solid var(--line-strong);border-radius:999px;padding:4px 8px;white-space:nowrap;margin-top:4px}
+.crow .sz,.crow .dt{display:none;font-size:12px;color:var(--muted)}
+.crow .cx{width:32px;height:32px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;cursor:pointer;padding:0}
+.chead{display:none}
+.cempty{color:var(--muted);font-size:var(--fs-sm);padding:var(--s4);border:2px dashed var(--line);border-radius:var(--r-md);text-align:center;margin-top:var(--s2)}
+dialog.view{border:2px solid var(--line-strong);border-radius:var(--r-lg);padding:var(--s4);background:var(--surface);color:var(--ink);width:min(960px,94vw);max-height:94vh}
+dialog.view::backdrop{background:rgba(17,17,19,.82)}
+dialog.view .st img,dialog.view .st video{display:block;width:100%;max-height:66vh;object-fit:contain;background:#000;border-radius:var(--r-md)}
+dialog.view .vh{display:flex;justify-content:space-between;gap:var(--s3);align-items:flex-start;margin-top:var(--s3)}
+dialog.view .vb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:var(--s3)}
+dialog.view .vb .btn{padding:0 6px;font-size:var(--fs-sm)}
+#museum{container-type:inline-size}
+.crow .bdc{display:none}
+@container (min-width:540px){
+  .crow,.chead{grid-template-columns:36px 112px minmax(0,1fr) 100px 72px 44px 32px;gap:10px}
+  .crow .no{font-size:22px}
+  .crow .sz,.crow .dt,.crow .bdc{display:block}
+  .crow .nm .bd{display:none}
+  .crow .bdc .bd{margin:0}
+  .chead{display:grid;font:800 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--muted);padding:var(--s3) 0 var(--s2)}
+}
+@container (min-width:720px){.crow,.chead{grid-template-columns:44px 140px minmax(0,1fr) 120px 90px 56px 36px;gap:14px}.crow .no{font-size:26px}}
+.reg .two label{margin-top:var(--s4)}
+@media (min-width:1024px){.mus{grid-template-columns:380px minmax(0,1fr)}}
 </style>
 <div class="pane on" id="pane-dl">
-<section id="dl" class="card">
-<h2>클립 박물관</h2>
-<p class="sub">영상에서 좋아하는 부분만 골라 두면, 누를 때마다 그 부분만 재생돼요.</p>
-<div class="dlgrid">
-<div class="dl-l">
-<label for="url" style="margin-top:0">유튜브 링크</label>
+<div class="mus">
+<section id="dl" class="card reg">
+<h2>새 작품 들이기</h2>
+<p class="sub" style="margin-bottom:0">유튜브는 링크로 구간을 걸고, 사진·영상은 파일을 그대로 걸어요.</p>
+<div class="rtabs" role="tablist"><button id="rt-clip" class="on" role="tab" aria-selected="true">유튜브 클립</button><button id="rt-media" role="tab" aria-selected="false">사진·영상</button></div>
+<div class="rp on" id="rp-clip">
+<label for="url" style="margin-top:var(--s3)">유튜브 링크</label>
 <input id="url" inputmode="url" placeholder="youtu.be/... 또는 youtube.com/watch?v=...">
 <div class="player" id="player">링크를 넣으면 여기서 미리 볼 수 있어요</div>
-</div>
-<div class="dl-r">
 <div class="two">
 <div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 105 → 1:05"></div>
 <div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 230 → 2:30"></div>
 </div>
-<label for="clname">클립 이름</label><input id="clname" placeholder="비우면 영상 제목으로 저장돼요">
+<div class="two">
+<div><label for="clname">이름</label><input id="clname" placeholder="비우면 영상 제목"></div>
+<div><label for="ccat">분류</label><input id="ccat" list="catlist" placeholder="예: 명조"></div>
+</div>
 <div id="summary" class="box">링크를 넣고 시작·끝을 적으면 여기 정리돼요.</div>
-<div class="btns"><button class="btn primary block" id="make">＋ 클립 저장</button></div>
+<div class="btns"><button class="btn primary block" id="make" style="width:100%">＋ 클립 저장</button></div>
 <p class="hint" id="dlmsg">끝을 비우면 시작부터 영상 끝까지예요.</p>
 </div>
+<div class="rp" id="rp-media">
+<div class="drop" id="mdrop" tabindex="0" role="button" aria-label="사진이나 영상 파일 고르기" style="margin-top:var(--s3)"><div><b>붙여넣기 · 끌어다 놓기</b><span class="muted" style="font-size:var(--fs-sm)">또는 눌러서 파일 여러 개 고르기</span></div></div>
+<input type="file" id="mfile" accept="image/*,video/*" multiple hidden>
+<div class="paste" id="mpaste" contenteditable="true" role="textbox" aria-label="사진 붙여넣는 칸">휴대폰: 여기를 길게 눌러 붙여넣기</div>
+<div class="mq" id="mq"></div>
+<label for="mcat">분류 (대기 줄 전부에 붙어요)</label><input id="mcat" list="catlist" placeholder="예: 명조">
+<div class="two" style="margin-top:var(--s4)"><button class="btn" id="mclr" disabled>모두 빼기</button><button class="btn primary" id="msave" disabled>＋ 모두 저장</button></div>
+<p class="hint mmsg" id="mmsg" aria-live="polite">원본 크기 그대로 저장돼요. 파일은 이 폰 브라우저에만 있어요.</p>
+<div class="meter" id="meter" hidden><span id="mtx"></span><div class="tr"><i id="mbar"></i></div></div>
 </div>
+<datalist id="catlist"></datalist>
 </section>
 <section id="museum" class="card">
-<div class="rowhead"><h2 style="margin:0">내 클립</h2><span class="muted" id="ccount"></span></div>
-<input id="cfind" placeholder="클립 이름으로 찾기" style="margin-top:var(--s3)">
-<div class="cgrid" id="clips"></div>
+<div class="rowhead"><h2 style="margin:0">전시 도록</h2><span class="muted" id="ccount"></span></div>
+<input id="cfind" placeholder="이름으로 찾기" style="margin-top:var(--s3)">
+<div style="margin-top:var(--s3)"><span class="seg" id="kseg"><button data-k="all" class="on">전체</button><button data-k="clip">클립</button><button data-k="img">사진</button><button data-k="vid">영상</button></span></div>
+<div class="cats" id="cats"></div>
+<div class="chead"><span>NO.</span><span>작품</span><span>이름</span><span>종류·구간</span><span>길이·크기</span><span>전시일</span><span></span></div>
+<div id="clips"></div>
 <details id="srvbox" class="fold"><summary><span>서버 연결<span id="srvstate" class="muted">(아직 안 함)</span></span></summary>
 <label for="srv">서버 주소</label><input id="srv" inputmode="url" placeholder="https://media-hub-server.onrender.com">
 <label for="key">비밀번호</label><input id="key" type="password" placeholder="서버에 정한 ACCESS_KEY">
 <div class="btns"><button class="btn" id="srvsave">저장하고 확인</button></div>
 <p class="hint">이 기기에만 저장돼요.</p></details>
 </section>
+</div>
+<dialog class="view" id="view" aria-label="작품 크게 보기"><div class="st" id="vst"></div>
+<div class="vh"><div><div class="muted" id="vno" style="font-size:12px;font-weight:800"></div><b id="vti" style="font-size:var(--fs-lg)"></b><div class="muted" id="vme" style="font-size:var(--fs-sm)"></div></div></div>
+<div class="vb"><button class="btn" id="vprev">← 이전</button><button class="btn" id="vnext">다음 →</button><button class="btn" id="vren">이름 고치기</button><button class="btn" id="vdel">빼기</button><button class="btn primary" id="vclose">✕ 닫기</button></div></dialog>
 </div>
 
 <style>
@@ -260,14 +335,18 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <li>Language는 <b>Python 3</b>, Build Command는 <code>pip install -r requirements.txt</code>, Start Command는 <code>uvicorn app:app --host 0.0.0.0 --port $PORT</code>, Instance Type은 <b>Free</b>. Docker는 쓰지 않아요. 아래 <b>Environment Variables</b>에 이름 <code>ACCESS_KEY</code>, 값은 나만 아는 비밀번호를 넣고 <b>Deploy</b>.</li>
 <li><b>Live</b>가 뜨면 화면 위쪽의 <code>https://…onrender.com</code> 주소를 복사해요.</li>
 <li>크롬에서 그 주소를 열어요. 이게 실제로 쓰는 화면이에요. 메뉴의 <b>홈 화면에 추가</b>를 하면 앱처럼 열 수 있어요.</li>
-<li>“클립 박물관” 탭 아래쪽 <b>서버 연결</b>에 비밀번호를 넣고 “저장하고 확인”. “(연결됨)”이 뜨면 끝이에요.</li>
+<li>“클립 박물관” 탭 전시 도록 아래쪽 <b>서버 연결</b>에 비밀번호를 넣고 “저장하고 확인”. “(연결됨)”이 뜨면 끝이에요.</li>
 </ol>
 <h3>2. 클립 박물관</h3>
 <ol>
 <li>유튜브 링크를 붙여 넣어요. 공유 버튼으로 복사한 youtu.be 링크도 돼요.</li>
 <li>시작·끝을 적어요. 숫자만 적어도 돼요: <code>105</code>는 1:05, <code>1500</code>은 15:00, <code>13000</code>은 1:30:00. 끝을 비우면 영상 끝까지예요.</li>
 <li>이름을 적고 <b>＋ 클립 저장</b>. 비우면 영상 제목으로 저장돼요.</li>
-<li><b>내 클립</b>에서 카드를 누르면 그 부분만 재생되고, ×로 지울 수 있어요.</li>
+<li>분류를 적어 두면 <b>전시 도록</b> 위에서 분류별로 골라 볼 수 있어요.</li>
+<li><b>전시 도록</b>에서 줄을 누르면 그 부분만 재생되고, ×로 뺄 수 있어요.</li>
+<li><b>사진·영상</b> 탭에서는 파일을 여러 개 골라 한 번에 넣어요. 붙여넣기, 끌어다 놓기도 돼요. 원본 크기 그대로 이 폰 브라우저에 저장돼요.</li>
+<li>사진·영상 줄을 누르면 크게 뜨고 영상은 바로 재생돼요. 이름 고치기와 빼기도 거기서 해요.</li>
+<li>크롬에서 <b>쿠키 및 사이트 데이터</b>를 지우면 클립과 사진·영상이 전부 사라져요.</li>
 </ol>
 </div>
 <div>
@@ -356,20 +435,102 @@ sm.innerHTML='<b>저장할 클립</b><br>구간: '+fmt(s)+' ~ '+(e!=null?fmt(e)+
 $('url').addEventListener('input',()=>{if(vid($('url').value)){preview();build()}});
 ['start','end'].forEach(k=>$(k).addEventListener('blur',()=>{const v=$(k).value.trim();if(/^\d+$/.test(v)){$(k).value=fmt(secs(v));build()}}));
 function clips(){try{return JSON.parse(localStorage.getItem('mh_clips')||'[]')}catch(e){return []}}
-function saveClips(a){try{localStorage.setItem('mh_clips',JSON.stringify(a))}catch(e){}}
+function saveClips(a){try{localStorage.setItem('mh_clips',JSON.stringify(a));return true}catch(e){return false}}
 function clipSrc(c){let q='?autoplay=1&playsinline=1&rel=0&start='+Math.floor(c.s||0);if(c.e!=null)q+='&end='+Math.floor(c.e);return 'https://www.youtube-nocookie.com/embed/'+c.v+q}
-function renderClips(){const all=clips(),f=($('cfind').value||'').trim().toLowerCase();const a=all.filter(c=>!f||(c.t||'').toLowerCase().includes(f));
-$('ccount').textContent=all.length?all.length+'개':'';
-$('clips').innerHTML=a.length?a.map(c=>'<div class="clip" data-id="'+esc(c.id)+'"><div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+esc(c.v)+'/mqdefault.jpg"><span class="pl">▶</span><span class="rg">'+fmt(c.s||0)+(c.e!=null?' ~ '+fmt(c.e):' ~')+'</span></div><button class="cx" title="지우기" data-x="'+esc(c.id)+'">×</button><b>'+esc(c.t||'클립')+'</b></div>').join(''):'<div class="cempty">'+(all.length?'찾는 클립이 없어요.':'아직 저장한 클립이 없어요. 위에서 링크와 구간을 넣고 “클립 저장”을 눌러 보세요.')+'</div>';
-$('clips').querySelectorAll('.clip').forEach(d=>d.onclick=e=>{const x=e.target.closest('.cx');const list=clips();if(x){e.stopPropagation();if(confirm('이 클립을 지울까요?')){saveClips(list.filter(c=>c.id!==x.dataset.x));renderClips()}return}
-const c=list.find(c=>c.id===d.dataset.id);if(c){if(SELF)openPlayer(clipSrc(c),c.t,'https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'16/9');else window.open('https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'_blank','noopener')}})}
+/* ---- 사진·영상: 브라우저 큰 저장소(IndexedDB)에 원본 그대로 ---- */
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('noidb'));const r=indexedDB.open('mh_media',1);r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});return dbp}
+async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('items',mode);const s=t.objectStore('items');let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+let media=[];const urls={};
+async function loadMedia(){try{media=await tx('readonly',s=>s.getAll())||[]}catch(e){media=[]}media.forEach(m=>{if(!urls[m.id]&&m.blob)urls[m.id]=URL.createObjectURL(m.blob)})}
+const KN={img:'사진',vid:'영상',clip:'클립'};
+function kindOf(f){if(/^image\//.test(f.type))return 'img';if(/^video\//.test(f.type))return 'vid';return /\.(mov|mkv|avi|mp4|webm|m4v|3gp)$/i.test(f.name||'')?'vid':/\.(heic|heif|jpe?g|png|gif|webp|bmp|avif)$/i.test(f.name||'')?'img':null}
+function bytes(n){n=n||0;return n>=1073741824?(n/1073741824).toFixed(1)+'GB':n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB'}
+function idTime(id){const t=parseInt(String(id||'').slice(0,-4),36);return t>1e12&&t<4e12?t:0}
+function md(t){if(!t)return '';const d=new Date(t);return String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')}
+let kfilt='all',cfilt='',shown=[],vi=-1;
+function allItems(){const c=clips().map(x=>({k:'clip',id:x.id,name:x.t||'클립',cat:x.c||'',d:x.d||idTime(x.id),c:x}));const m=media.map(x=>({k:x.kind,id:x.id,name:x.name,cat:x.cat||'',d:x.d,m:x}));
+const a=c.concat(m).sort((p,q)=>(p.d||0)-(q.d||0));a.forEach((x,i)=>x.no=i+1);return a}
+function rowHTML(x){const n=String(x.no).padStart(2,'0');let tb,bd,sz;
+if(x.k==='clip'){const c=x.c;tb='<div class="tb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+esc(c.v)+'/mqdefault.jpg"></div>';bd='<span class="bd">'+fmt(c.s||0)+(c.e!=null?'–'+fmt(c.e):'~')+'</span>';sz=c.e!=null?fmt(c.e-(c.s||0)):''}
+else{const m=x.m,u=urls[m.id]||'';tb=x.k==='vid'?'<div class="tb vd"><video src="'+u+'#t=0.1" muted playsinline preload="metadata"></video></div>':'<div class="tb fit"><img loading="lazy" alt="" src="'+u+'"></div>';bd='<span class="bd '+x.k+'">'+(m.bad?'재생 안 됨':KN[x.k])+'</span>';sz=x.k==='vid'?(m.dur!=null?fmt(m.dur):''):(m.dims||'')}
+const meta=[x.cat||'분류 없음',x.m?bytes(x.m.bytes):''].filter(Boolean).join(' · ');
+return '<div class="crow" tabindex="0" role="button" data-id="'+esc(x.id)+'"><span class="no">'+n+'</span>'+tb+'<div class="nm"><b>'+esc(x.name)+'</b><small>'+esc(meta)+'</small>'+bd+'</div><div class="bdc">'+bd+'</div><span class="sz">'+esc(sz)+'</span><span class="dt">'+md(x.d)+'</span><button class="cx" title="빼기" aria-label="'+esc(x.name)+' 빼기" data-x="'+esc(x.id)+'">×</button></div>'}
+function renderClips(){const all=allItems(),f=($('cfind').value||'').trim().toLowerCase();
+const cats=[...new Set(all.map(x=>x.cat).filter(Boolean))];if(cfilt&&!cats.includes(cfilt))cfilt='';
+$('catlist').innerHTML=cats.map(c=>'<option value="'+esc(c)+'">').join('');
+const nk=k=>all.filter(x=>x.k===k).length;
+$('ccount').textContent=all.length?all.length+'점 · 클립 '+nk('clip')+' · 사진 '+nk('img')+' · 영상 '+nk('vid'):'';
+$('cats').innerHTML=cats.length?['<button class="pill'+(cfilt?'':' on')+'" data-c="">전체 '+all.length+'</button>'].concat(cats.map(c=>'<button class="pill'+(cfilt===c?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+' '+all.filter(x=>x.cat===c).length+'</button>')).join(''):'';
+shown=all.filter(x=>(kfilt==='all'||x.k===kfilt)&&(!cfilt||x.cat===cfilt)&&(!f||x.name.toLowerCase().includes(f))).reverse();
+$('clips').innerHTML=shown.length?shown.map(rowHTML).join(''):'<div class="cempty">'+(all.length?'찾는 작품이 없어요.':'아직 전시한 작품이 없어요. 왼쪽에서 유튜브 클립이나 사진·영상을 넣어 보세요.')+'</div>'}
 $('cfind').oninput=renderClips;
+$('kseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;kfilt=b.dataset.k;$('kseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderClips()};
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfilt=b.dataset.c;renderClips()};
+async function removeItem(id){if(clips().some(c=>c.id===id)){saveClips(clips().filter(c=>c.id!==id))}else{try{await tx('readwrite',s=>s.delete(id))}catch(e){}if(urls[id]){URL.revokeObjectURL(urls[id]);delete urls[id]}media=media.filter(m=>m.id!==id)}renderClips();showMeter()}
+function openItem(i){const x=shown[i];if(!x)return;
+if(x.k==='clip'){const c=x.c;if(view.open)view.close();if(SELF)openPlayer(clipSrc(c),c.t,'https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'16/9');else window.open('https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'_blank','noopener');return}
+vi=i;const m=x.m,u=urls[m.id];
+$('vst').innerHTML=x.k==='vid'?'<video src="'+u+'" controls autoplay playsinline></video>':'<img alt="" src="'+u+'">';
+const v=$('vst').querySelector('video');if(v)v.onerror=()=>{$('vme').textContent='이 영상 형식은 이 브라우저에서 재생할 수 없어요.'};
+$('vno').textContent='NO.'+String(x.no).padStart(2,'0')+' · '+KN[x.k];$('vti').textContent=x.name;
+$('vme').textContent=[x.cat,md(x.d)+' 전시',m.dims,x.k==='vid'&&m.dur!=null?fmt(m.dur):'',bytes(m.bytes)].filter(Boolean).join(' · ');
+if(!view.open)view.showModal()}
+const view=$('view');
+function step(d){const n=shown.length;if(!n)return;let i=vi;for(let t=0;t<n;t++){i=(i+d+n)%n;if(shown[i].k!=='clip')return openItem(i)}}
+$('vprev').onclick=()=>step(-1);$('vnext').onclick=()=>step(1);$('vclose').onclick=()=>view.close();
+view.addEventListener('close',()=>{$('vst').innerHTML=''});
+view.addEventListener('click',e=>{if(e.target===view)view.close()});
+view.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+$('vren').onclick=async()=>{const x=shown[vi];if(!x||!x.m)return;const n=prompt('새 이름',x.name);if(n==null||!n.trim())return;x.m.name=n.trim();try{await tx('readwrite',s=>s.put(x.m))}catch(e){}renderClips();const i=shown.findIndex(y=>y.id===x.id);if(i>=0)openItem(i)};
+$('vdel').onclick=async()=>{const x=shown[vi];if(!x)return;if(!confirm('“'+x.name+'”을(를) 도록에서 뺄까요? 되돌릴 수 없어요.'))return;view.close();await removeItem(x.id)};
+$('clips').addEventListener('click',e=>{const xb=e.target.closest('.cx');if(xb){e.stopPropagation();const x=shown.find(y=>y.id===xb.dataset.x);if(x&&confirm('“'+x.name+'”을(를) 도록에서 뺄까요? 되돌릴 수 없어요.'))removeItem(x.id);return}
+const r=e.target.closest('.crow');if(r)openItem(shown.findIndex(y=>y.id===r.dataset.id))});
+$('clips').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('crow')){e.preventDefault();openItem(shown.findIndex(y=>y.id===e.target.dataset.id))}});
+/* 등록 칸 탭 */
+function regTab(t){['clip','media'].forEach(k=>{const on=k===t;$('rt-'+k).classList.toggle('on',on);$('rt-'+k).setAttribute('aria-selected',on);$('rp-'+k).classList.toggle('on',on)});if(t==='media')showMeter()}
+$('rt-clip').onclick=()=>regTab('clip');$('rt-media').onclick=()=>regTab('media');
+/* 대기 줄 */
+let mq=[];
+function renderQ(){$('mq').innerHTML=mq.map((p,i)=>'<div class="it">'+(p.kind==='vid'?'<video class="th" src="'+p.url+'#t=0.1" muted playsinline preload="metadata"></video>':'<img class="th" alt="" src="'+p.url+'">')+'<span class="kd '+p.kind+'">'+KN[p.kind]+'</span><button class="x" data-i="'+i+'" aria-label="'+esc(p.name)+' 빼기">✕</button><div class="sz">'+esc(p.name)+' · '+bytes(p.file.size)+'</div></div>').join('');
+const tot=mq.reduce((a,p)=>a+p.file.size,0);$('msave').disabled=$('mclr').disabled=!mq.length;$('msave').textContent=mq.length?'＋ '+mq.length+'점 모두 저장 · '+bytes(tot):'＋ 모두 저장'}
+$('mq').onclick=e=>{const b=e.target.closest('.x');if(!b)return;const [p]=mq.splice(+b.dataset.i,1);URL.revokeObjectURL(p.url);renderQ()};
+function takeFiles(list){const fs=[...(list||[])];if(!fs.length)return;let add=0,skip=0;
+for(const f of fs){const k=kindOf(f);if(!k){skip++;continue}mq.push({file:f,kind:k,url:URL.createObjectURL(f),name:(f.name&&!/^image\.(png|jpe?g)$/i.test(f.name))?f.name.replace(/\.[^.]+$/,''):'붙여넣은 사진'});add++}
+regTab('media');renderQ();$('mmsg').style.color='';$('mmsg').textContent=add?add+'개가 대기 줄에 들어갔어요.'+(skip?' 사진·영상이 아닌 '+skip+'개는 뺐어요.':'')+' 분류를 적고 모두 저장해 주세요.':'사진이나 영상 파일만 넣을 수 있어요.'}
+$('mdrop').onclick=()=>$('mfile').click();
+$('mdrop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('mfile').click()}};
+$('mfile').onchange=()=>{takeFiles($('mfile').files);$('mfile').value=''};
+['dragenter','dragover'].forEach(t=>$('mdrop').addEventListener(t,e=>{e.preventDefault();$('mdrop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('mdrop').addEventListener(t,()=>$('mdrop').classList.remove('over')));
+$('mdrop').addEventListener('drop',e=>{e.preventDefault();takeFiles(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{if(!$('pane-dl').classList.contains('on'))return;const dt=e.clipboardData;if(!dt)return;let fs=[...(dt.files||[])].filter(kindOf);
+if(!fs.length)for(const it of dt.items||[]){if(it.kind==='file'){const f=it.getAsFile();if(f&&kindOf(f))fs.push(f)}}
+if(fs.length){e.preventDefault();takeFiles(fs)}else if(e.target===$('mpaste')){e.preventDefault();$('mmsg').textContent='붙여넣은 게 사진이나 영상이 아니에요.'}});
+{const mp=$('mpaste'),hint=mp.textContent;mp.addEventListener('focus',()=>{if(mp.textContent===hint)mp.textContent=''});mp.addEventListener('blur',()=>{mp.textContent=hint});mp.addEventListener('input',()=>{mp.textContent=''});mp.addEventListener('beforeinput',e=>{if(e.inputType!=='insertFromPaste')e.preventDefault()})}
+$('mclr').onclick=()=>{mq.forEach(p=>URL.revokeObjectURL(p.url));mq=[];renderQ();$('mmsg').textContent=''};
+function probe(m){return new Promise(ok=>{const u=URL.createObjectURL(m.blob);const done=()=>{URL.revokeObjectURL(u);ok()};
+if(m.kind==='img'){const im=new Image();im.onload=()=>{m.dims=im.naturalWidth+'×'+im.naturalHeight;done()};im.onerror=done;im.src=u}
+else{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>{if(isFinite(v.duration))m.dur=v.duration;if(v.videoWidth)m.dims=v.videoWidth+'×'+v.videoHeight;done()};v.onerror=()=>{m.bad=true;done()};v.src=u}
+setTimeout(done,8000)})}
+$('msave').onclick=async()=>{if(!mq.length)return;const cat=$('mcat').value.trim();const list=mq;mq=[];renderQ();$('msave').disabled=true;
+try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+let ok=0,fail=0;const base=Date.now();
+for(let i=0;i<list.length;i++){const p=list[i];$('mmsg').textContent='저장하는 중… '+(i+1)+'/'+list.length;
+const m={id:'m'+(base+i).toString(36)+Math.random().toString(36).slice(2,6),kind:p.kind,name:p.name,cat,blob:p.file,type:p.file.type,bytes:p.file.size,d:base+i};
+await probe(m);
+try{await tx('readwrite',s=>s.put(m));media.push(m);urls[m.id]=p.url;ok++}catch(e){fail++;URL.revokeObjectURL(p.url)}}
+renderClips();showMeter();
+$('mmsg').style.color=fail?'var(--danger)':'';$('mmsg').textContent=(ok?ok+'점을 도록에 걸었어요.':'')+(fail?' '+fail+'점은 저장 공간이 모자라거나 저장이 막혀서 못 넣었어요.':'')};
+async function showMeter(){try{if(!navigator.storage||!navigator.storage.estimate)return;const {usage,quota}=await navigator.storage.estimate();if(!quota)return;$('meter').hidden=false;
+$('mtx').textContent='저장 공간 · '+bytes(usage)+' 씀 · 약 '+bytes(quota)+'까지 가능';$('mbar').style.width=Math.max(1,Math.min(100,(usage||0)/quota*100))+'%'}catch(e){}}
+loadMedia().then(renderClips);
 async function vtitle(v){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));if(r.ok)return (await r.json()).title||''}catch(e){}return ''}
 $('make').onclick=async()=>{build();const m=$('dlmsg'),bad=check();m.style.color='';if(bad){m.textContent=bad;m.style.color='var(--danger)';return}
 const v=vid($('url').value),s=secs($('start').value)||0,e=secs($('end').value);let t=$('clname').value.trim();
 if(!t){m.textContent='영상 제목을 가져오는 중…';t=await vtitle(v)||('클립 '+fmt(s))}
-const a=clips();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,s:Math.floor(s),e:e==null?null:Math.ceil(e),t});saveClips(a);
-$('clname').value='';$('start').value='';$('end').value='';preview();build();renderClips();m.textContent='저장했어요! 아래 “내 클립”에서 누르면 그 부분만 재생돼요.'};
+const a=clips();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,s:Math.floor(s),e:e==null?null:Math.ceil(e),t,c:$('ccat').value.trim(),d:Date.now()});if(!saveClips(a)){m.textContent='저장 공간이 모자라 클립을 저장하지 못했어요.';m.style.color='var(--danger)';return}
+$('clname').value='';$('start').value='';$('end').value='';preview();build();renderClips();m.textContent='저장했어요! 전시 도록에서 누르면 그 부분만 재생돼요.'};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
 const SELF=!!window.MH_SELF;if(!SELF)$('preview').style.display='block';
 function srv(){return SELF?location.origin:(ls('mh_srv')||'https://media-hub-server.onrender.com').replace(/\/+$/,'')}
@@ -437,7 +598,7 @@ else if(p==='ig')chs.forEach(c=>{const u=handle(c);cards.push({href:c.link,title
 else if(p==='x'){chs.forEach(c=>{const u=handle(c),f=cache['X:'+u];if(f&&f.items&&f.items.length)f.items.forEach(t=>cards.push({t:+new Date(t.time),href:'https://x.com/'+u+'/status/'+t.id,title:t.text||'(사진·영상)',ch:c.n||c.h,when:ago(t.time),img:t.img,ph:'𝕏',emb:'https://platform.twitter.com/embed/Tweet.html?id='+t.id+'&dnt=true',ratio:'3/4'}));else cards.push({t:0,href:c.link,title:f&&f.err?f.err:(srv()&&ls('mh_key')?'불러오는 중…':'최신 글 보러 가기'),ch:c.n||c.h,ph:'𝕏'})});cards.sort((x,y)=>y.t-x.t)}
 else chs.forEach(c=>cards.push({href:c.link,title:'최신 글 보러 가기',ch:c.n||c.h,ph:label[0]}));
 return '<div class="lane" style="--lc:'+col+'"><div class="lanehead"><b>'+label+'</b><i></i></div><div class="strip"><div class="hrow">'+cards.map(card).join('')+'</div></div></div>'}).join('');
-$('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;preview();build();showTab('dl');setTimeout(()=>$('start').focus(),300)});
+$('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;regTab('clip');preview();build();showTab('dl');setTimeout(()=>$('start').focus(),300)});
 $('lanes').querySelectorAll('.gob').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();window.open(b.dataset.h,'_blank','noopener')});
 $('lanes').querySelectorAll('.vc[data-play]').forEach(a=>a.onclick=e=>{e.preventDefault();openPlayer(a.dataset.play,a.dataset.t,a.getAttribute('href'),a.dataset.r)})}
 async function refresh(){const a=load();if(!srv()||!ls('mh_key'))return render();let changed=false;
