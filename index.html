@@ -105,20 +105,32 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .two label{margin-top:var(--s4)}
 .rowhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s4);margin:var(--s4) 0}
-.clip{position:relative;cursor:pointer}
-.clip .thumb{position:relative;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:var(--surface-2);border:2px solid var(--line-strong)}
+#museum{background:repeating-linear-gradient(90deg,var(--surface) 0 38px,var(--surface-2) 38px 40px);position:relative}
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.mhead .eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--muted)}
+.ticket{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:2px dashed var(--line-strong);border-radius:8px;background:var(--hl-y);color:#17171a;font-size:var(--fs-sm);font-weight:800;transform:rotate(-2deg)}
+.rooms{display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--s3)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--s6) var(--s5);margin:var(--s5) 0 var(--s4);padding-top:var(--s2)}
+.clip{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.clip:before{content:"";position:absolute;top:-14px;left:50%;width:70%;height:40px;transform:translateX(-50%);background:radial-gradient(ellipse at top,rgba(255,241,118,.55),transparent 70%);pointer-events:none}
+.clip .frame{width:100%;padding:8px;background:#2a2118;border-radius:4px;box-shadow:0 10px 18px rgba(0,0,0,.18),inset 0 0 0 2px #4a3a28;transition:transform .2s}
+.clip:nth-child(odd) .frame{transform:rotate(-1.2deg)}.clip:nth-child(even) .frame{transform:rotate(1deg)}
+.clip:hover .frame,.clip:active .frame{transform:rotate(0) scale(1.03)}
+.clip .mat{background:#faf7ef;padding:7px}
+.clip .thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#ddd}
 .clip .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.clip .rg{position:absolute;right:6px;bottom:6px;background:var(--ink);color:var(--ink-inv);font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
-.clip .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.clip b{display:block;margin-top:6px;font-size:var(--fs-sm);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.clip .cx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;line-height:1}
-.cempty{grid-column:1/-1;color:var(--muted);font-size:var(--fs-sm);padding:var(--s4);border:2px dashed var(--line);border-radius:var(--r-md);text-align:center}
+.clip .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);opacity:.85}
+.plaque{margin-top:12px;width:88%;background:var(--surface);border:2px solid var(--line-strong);border-radius:6px;padding:7px 10px;box-shadow:2px 2px 0 var(--line-strong);text-align:left}
+.plaque .no{font:800 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.plaque b{display:block;margin:4px 0 3px;font-size:var(--fs-sm);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--ink)}
+.plaque .rg{font-size:12px;font-weight:700;padding:0 3px;background:linear-gradient(transparent 50%,var(--hl-p) 50%);color:var(--ink)}
+.clip .cx{position:absolute;top:-10px;right:-6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:800;cursor:pointer;line-height:1;z-index:2}
+.cempty{grid-column:1/-1;color:var(--muted);font-size:var(--fs-sm);padding:var(--s5);border:2px dashed var(--line-strong);border-radius:var(--r-md);text-align:center;background:var(--surface)}
 </style>
 <div class="pane on" id="pane-dl">
 <section id="dl" class="card">
-<h2>클립 박물관</h2>
-<p class="sub">영상에서 좋아하는 부분만 골라 두면, 누를 때마다 그 부분만 재생돼요.</p>
+<h2>새 작품 들이기</h2>
+<p class="sub">영상에서 좋아하는 부분만 골라 전시해 두면, 누를 때마다 그 부분만 재생돼요.</p>
 <div class="dlgrid">
 <div class="dl-l">
 <label for="url" style="margin-top:0">유튜브 링크</label>
@@ -130,16 +142,17 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 105 → 1:05"></div>
 <div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 230 → 2:30"></div>
 </div>
-<label for="cname">클립 이름</label><input id="cname" placeholder="비우면 영상 제목으로 저장돼요">
+<div class="two"><div><label for="clname">클립 이름</label><input id="clname" placeholder="비우면 영상 제목"></div><div><label for="croom">전시관</label><input id="croom" list="roomlist" placeholder="예: 명조, 웃긴 장면"><datalist id="roomlist"></datalist></div></div>
 <div id="summary" class="box">링크를 넣고 시작·끝을 적으면 여기 정리돼요.</div>
-<div class="btns"><button class="btn primary block" id="make">＋ 클립 저장</button></div>
+<div class="btns"><button class="btn primary block" id="make">🖼 전시하기</button></div>
 <p class="hint" id="dlmsg">끝을 비우면 시작부터 영상 끝까지예요.</p>
 </div>
 </div>
 </section>
 <section id="museum" class="card">
-<div class="rowhead"><h2 style="margin:0">내 클립</h2><span class="muted" id="ccount"></span></div>
-<input id="cfind" placeholder="클립 이름으로 찾기" style="margin-top:var(--s3)">
+<div class="mhead"><div><div class="eyebrow">CLIP MUSEUM · 상설 전시</div><h2 style="margin:2px 0 0">전시실</h2></div><span class="ticket" id="ccount">🎟 전시품 0점</span></div>
+<div class="rooms" id="rooms"></div>
+<input id="cfind" placeholder="전시품 이름으로 찾기" style="margin-top:var(--s3)">
 <div class="cgrid" id="clips"></div>
 <details id="srvbox" class="fold"><summary><span>서버 연결<span id="srvstate" class="muted">(아직 안 함)</span></span></summary>
 <label for="srv">서버 주소</label><input id="srv" inputmode="url" placeholder="https://media-hub-server.onrender.com">
@@ -266,8 +279,8 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <ol>
 <li>유튜브 링크를 붙여 넣어요. 공유 버튼으로 복사한 youtu.be 링크도 돼요.</li>
 <li>시작·끝을 적어요. 숫자만 적어도 돼요: <code>105</code>는 1:05, <code>1500</code>은 15:00, <code>13000</code>은 1:30:00. 끝을 비우면 영상 끝까지예요.</li>
-<li>이름을 적고 <b>＋ 클립 저장</b>. 비우면 영상 제목으로 저장돼요.</li>
-<li><b>내 클립</b>에서 카드를 누르면 그 부분만 재생되고, ×로 지울 수 있어요.</li>
+<li>이름과 전시관(예: 명조, 웃긴 장면)을 적고 <b>🖼 전시하기</b>. 이름을 비우면 영상 제목으로 저장돼요.</li>
+<li><b>전시실</b>에서 액자를 누르면 그 부분만 재생돼요. 전시관 버튼으로 골라 보고, ×로 전시를 내릴 수 있어요.</li>
 </ol>
 </div>
 <div>
@@ -358,18 +371,25 @@ $('url').addEventListener('input',()=>{if(vid($('url').value)){preview();build()
 function clips(){try{return JSON.parse(localStorage.getItem('mh_clips')||'[]')}catch(e){return []}}
 function saveClips(a){try{localStorage.setItem('mh_clips',JSON.stringify(a))}catch(e){}}
 function clipSrc(c){let q='?autoplay=1&playsinline=1&rel=0&start='+Math.floor(c.s||0);if(c.e!=null)q+='&end='+Math.floor(c.e);return 'https://www.youtube-nocookie.com/embed/'+c.v+q}
-function renderClips(){const all=clips(),f=($('cfind').value||'').trim().toLowerCase();const a=all.filter(c=>!f||(c.t||'').toLowerCase().includes(f));
-$('ccount').textContent=all.length?all.length+'개':'';
-$('clips').innerHTML=a.length?a.map(c=>'<div class="clip" data-id="'+esc(c.id)+'"><div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+esc(c.v)+'/mqdefault.jpg"><span class="pl">▶</span><span class="rg">'+fmt(c.s||0)+(c.e!=null?' ~ '+fmt(c.e):' ~')+'</span></div><button class="cx" title="지우기" data-x="'+esc(c.id)+'">×</button><b>'+esc(c.t||'클립')+'</b></div>').join(''):'<div class="cempty">'+(all.length?'찾는 클립이 없어요.':'아직 저장한 클립이 없어요. 위에서 링크와 구간을 넣고 “클립 저장”을 눌러 보세요.')+'</div>';
-$('clips').querySelectorAll('.clip').forEach(d=>d.onclick=e=>{const x=e.target.closest('.cx');const list=clips();if(x){e.stopPropagation();if(confirm('이 클립을 지울까요?')){saveClips(list.filter(c=>c.id!==x.dataset.x));renderClips()}return}
+let room='all';
+function renderClips(){const all=clips(),f=($('cfind').value||'').trim().toLowerCase();const n=all.length;
+const rs=[...new Set(all.map(c=>c.r||'').filter(Boolean))];if(room!=='all'&&!rs.includes(room))room='all';
+$('roomlist').innerHTML=rs.map(r=>'<option value="'+esc(r)+'">').join('');
+$('rooms').innerHTML=rs.length?[['all','전체 관람',n]].concat(rs.map(r=>[r,r,all.filter(c=>c.r===r).length])).map(([k,t,c])=>'<button class="pill'+(room===k?' on':'')+'" data-r="'+esc(k)+'">'+esc(t)+' '+c+'</button>').join(''):'';
+$('rooms').querySelectorAll('button').forEach(b=>b.onclick=()=>{room=b.dataset.r;renderClips()});
+$('ccount').textContent='🎟 전시품 '+n+'점';
+const list=all.map((c,i)=>[c,n-i]).filter(([c])=>(room==='all'||c.r===room)&&(!f||(c.t||'').toLowerCase().includes(f)));
+const dt=d=>{if(!d)return '';const x=new Date(d);return x.getFullYear()+'.'+(x.getMonth()+1)+'.'+x.getDate()};
+$('clips').innerHTML=list.length?list.map(([c,no])=>'<div class="clip" data-id="'+esc(c.id)+'"><button class="cx" title="전시 내리기" data-x="'+esc(c.id)+'">×</button><div class="frame"><div class="mat"><div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+esc(c.v)+'/mqdefault.jpg"><span class="pl">▶</span></div></div></div><div class="plaque"><div class="no"><span>No.'+String(no).padStart(3,'0')+'</span><span>'+esc(c.r||dt(c.d))+'</span></div><b>'+esc(c.t||'클립')+'</b><span class="rg">'+fmt(c.s||0)+(c.e!=null?' ~ '+fmt(c.e)+' · '+fmt(c.e-(c.s||0)):' ~ 끝')+'</span></div></div>').join(''):'<div class="cempty">'+(n?'찾는 전시품이 없어요.':'🖼 아직 빈 전시실이에요.<br>위에서 링크와 구간을 넣고 “전시하기”를 눌러 첫 작품을 걸어 보세요.')+'</div>';
+$('clips').querySelectorAll('.clip').forEach(d=>d.onclick=e=>{const x=e.target.closest('.cx');const list=clips();if(x){e.stopPropagation();if(confirm('이 클립을 전시실에서 내릴까요?')){saveClips(list.filter(c=>c.id!==x.dataset.x));renderClips()}return}
 const c=list.find(c=>c.id===d.dataset.id);if(c){if(SELF)openPlayer(clipSrc(c),c.t,'https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'16/9');else window.open('https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'_blank','noopener')}})}
 $('cfind').oninput=renderClips;
 async function vtitle(v){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));if(r.ok)return (await r.json()).title||''}catch(e){}return ''}
 $('make').onclick=async()=>{build();const m=$('dlmsg'),bad=check();m.style.color='';if(bad){m.textContent=bad;m.style.color='var(--danger)';return}
-const v=vid($('url').value),s=secs($('start').value)||0,e=secs($('end').value);let t=$('cname').value.trim();
+const v=vid($('url').value),s=secs($('start').value)||0,e=secs($('end').value);let t=$('clname').value.trim();
 if(!t){m.textContent='영상 제목을 가져오는 중…';t=await vtitle(v)||('클립 '+fmt(s))}
-const a=clips();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,s:Math.floor(s),e:e==null?null:Math.ceil(e),t});saveClips(a);
-$('cname').value='';$('start').value='';$('end').value='';preview();build();renderClips();m.textContent='저장했어요! 아래 “내 클립”에서 누르면 그 부분만 재생돼요.'};
+const a=clips();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,s:Math.floor(s),e:e==null?null:Math.ceil(e),t,r:$('croom').value.trim(),d:Date.now()});room='all';saveClips(a);
+$('clname').value='';$('start').value='';$('end').value='';preview();build();renderClips();m.textContent='전시했어요! 아래 전시실에서 누르면 그 부분만 재생돼요.'};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
 const SELF=!!window.MH_SELF;if(!SELF)$('preview').style.display='block';
 function srv(){return SELF?location.origin:(ls('mh_srv')||'https://media-hub-server.onrender.com').replace(/\/+$/,'')}
