@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# GitHub Codespaces 에서 서버 켜기:  bash start.sh 비밀번호
+set -e
+KEY="${1:?비밀번호를 같이 적어 주세요. 예: bash start.sh 1234}"
+pip install -q -r requirements.txt
+PORT=8000
+if [ -n "$CODESPACE_NAME" ]; then
+  (sleep 10; gh codespace ports visibility $PORT:public -c "$CODESPACE_NAME" >/dev/null 2>&1) &
+  echo ""
+  echo "서버 주소: https://${CODESPACE_NAME}-${PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+  echo "(아래 PORTS 탭에서 8000번이 Public 인지 확인해 주세요)"
+  echo ""
+fi
+ACCESS_KEY="$KEY" exec uvicorn app:app --host 0.0.0.0 --port $PORT
