@@ -78,22 +78,67 @@ def _ffmpeg() -> str | None:
 FFMPEG = _ffmpeg()
 
 
-def run(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
+def _deno() -> str | None:
+    """유튜브 확인 문제를 푸는 데 쓰는 deno. pip로 받은 것을 찾는다."""
+    found = shutil.which("deno") or os.path.join(os.path.dirname(sys.executable), "deno")
+    return found if found and os.path.exists(found) else None
+
+
+DENO = _deno()
+PROXY = os.environ.get("YTDLP_PROXY", "").strip()
+
+# 유튜브가 막으면 다른 접속 방식(클라이언트)으로 차례대로 다시 해 본다.
+CLIENTS = [None, "tv,web_safari", "mweb", "android_vr,tv_downgraded", "web_embedded"]
+
+
+def is_blocked(err: str) -> bool:
+    e = err.lower()
+    return ("sign in to confirm" in e or "not a bot" in e or "http error 403" in e
+            or "requested format is not available" in e or "po token" in e)
+
+
+def run(cmd: list[str], timeout: int, client: str | None = None) -> subprocess.CompletedProcess:
     if cmd and cmd[0] == "yt-dlp":
-        cmd = [sys.executable, "-m", "yt_dlp"] + (["--ffmpeg-location", FFMPEG] if FFMPEG else []) + cmd[1:]
+        extra = ["--force-ipv4"]
+        if FFMPEG:
+            extra += ["--ffmpeg-location", FFMPEG]
+        if DENO:
+            extra += ["--js-runtimes", f"deno:{DENO}"]
+        if PROXY:
+            extra += ["--proxy", PROXY]
+        cookies = os.environ.get("COOKIES_FILE")
+        if cookies and os.path.exists(cookies):
+            extra += ["--cookies", cookies]
+        if client:
+            extra += ["--extractor-args", f"youtube:player_client={client}"]
+        cmd = [sys.executable, "-m", "yt_dlp"] + extra + cmd[1:]
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+
+
+def run_yt(cmd: list[str], timeout: int, cleanup=None) -> subprocess.CompletedProcess:
+    """막히면 클라이언트를 바꿔 가며 다시 시도한다."""
+    r = None
+    for c in CLIENTS:
+        if cleanup:
+            cleanup()
+        r = run(cmd, timeout, c)
+        if r.returncode == 0 or not is_blocked(r.stderr):
+            return r
+    return r
 
 
 def friendly(err: str) -> str:
     e = err.lower()
-    if "sign in to confirm" in e or "bot" in e:
-        return "유튜브가 이 서버 접속을 막았어요. 잠시 뒤 다시 해 보거나 README의 쿠키 설정을 참고해 주세요."
-    if "private" in e:
+    if is_blocked(err):
+        return "유튜브가 이 서버를 로봇으로 보고 막았어요. 여러 방식으로 다시 시도했지만 안 됐어요. 잠시 뒤에 다시 해 보세요."
+    if "private video" in e:
         return "비공개 영상이라 받을 수 없어요."
-    if "age" in e:
+    if "age-restricted" in e or "confirm your age" in e or "age restricted" in e:
         return "연령 제한 영상이라 받을 수 없어요."
-    if "unavailable" in e:
+    if "video unavailable" in e or "this video is not available" in e:
         return "볼 수 없는 영상이에요."
+    if "unable to download" in e or "connection" in e or "timed out" in e or "tunnel" in e:
+        return "서버가 유튜브에 접속하지 못했어요. 잠시 뒤에 다시 해 보세요."
     return "영상을 받지 못했어요."
 
 
@@ -149,13 +194,17 @@ def download(
         a = fmt(s) if s is not None else "0:00"
         b = fmt(e) if e is not None else "inf"
         cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts"]
-    cookies = os.environ.get("COOKIES_FILE")
-    if cookies and os.path.exists(cookies):
-        cmd += ["--cookies", cookies]
     cmd.append(f"https://www.youtube.com/watch?v={vid}")
 
+    def clean():
+        for f in os.listdir(work):
+            try:
+                os.remove(os.path.join(work, f))
+            except OSError:
+                pass
+
     try:
-        r = run(cmd, timeout=1500)
+        r = run_yt(cmd, timeout=1500, cleanup=clean)
     except subprocess.TimeoutExpired:
         shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(504, "너무 오래 걸려서 멈췄어요. 구간을 짧게 하거나 화질을 낮춰 주세요.")
@@ -181,7 +230,7 @@ def resolve(url: str, key: str):
         return {"channel_id": m.group(1)}
     v = YT_ID.search(url)
     if v:
-        r = run(["yt-dlp", "--skip-download", "--no-playlist", "--print", "%(channel_id)s\t%(channel)s",
+        r = run_yt(["yt-dlp", "--skip-download", "--no-playlist", "--print", "%(channel_id)s\t%(channel)s",
                  f"https://www.youtube.com/watch?v={v.group(1)}"], timeout=60)
         line = (r.stdout.strip().splitlines() or [""])[0].split("\t")
         if not re.fullmatch(r"UC[\w-]{22}", line[0]):
@@ -194,7 +243,7 @@ def resolve(url: str, key: str):
     if not target.startswith("http"):
         target = "https://" + target
     target = re.sub(r"/(videos|featured|shorts|streams|about)/?$", "", target)
-    r = run(["yt-dlp", "--flat-playlist", "--playlist-items", "1", "--print", "channel_id",
+    r = run_yt(["yt-dlp", "--flat-playlist", "--playlist-items", "1", "--print", "channel_id",
              target.rstrip("/") + "/videos"], timeout=60)
     cid = (r.stdout.strip().splitlines() or [""])[0]
     if not re.fullmatch(r"UC[\w-]{22}", cid):

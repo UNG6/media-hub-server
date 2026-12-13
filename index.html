@@ -364,12 +364,24 @@ function srvLabel(t){$('srvstate').textContent=t}
 if(srv())srvLabel('(저장됨)');
 $('srvsave').onclick=async()=>{let s=SELF?location.origin:$('srv').value.trim().replace(/\/+$/,'');if(s&&!/^https?:\/\//.test(s))s='https://'+s;$('srv').value=s;ls('mh_srv',s);ls('mh_key',$('key').value);srvLabel('(확인 중… 잠든 서버는 1분쯤 걸려요)');
 try{const r=await fetch(s+'/health',{cache:'no-store'});const j=await r.json();srvLabel(j.ok?'(연결됨)':'(응답이 이상해요)');if(j.ok)refresh()}catch(e){srvLabel('(연결 안 됨: 주소를 확인해 주세요)')}};
-$('make').onclick=()=>{build();const id=vid($('url').value),m=$('dlmsg');if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
+let busy=false;
+$('make').onclick=async()=>{build();const id=vid($('url').value),m=$('dlmsg');m.style.color='';if(busy)return;if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
 if(!srv()||!ls('mh_key')){$('srvbox').open=true;m.textContent='먼저 서버 주소와 비밀번호를 저장해 주세요.';return}
 const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number.isNaN(e)||(s!=null&&e!=null&&e<=s)){m.textContent='구간을 확인해 주세요.';return}
 const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',fmt(Math.floor(s)));if(e!=null)p.set('end',fmt(Math.ceil(e)));
-m.textContent='서버가 받아서 자르는 중이에요. 길이에 따라 몇십 초에서 몇 분 걸리고, 끝나면 저장 창이 떠요.';
-const a=document.createElement('a');a.href=srv()+'/download?'+p.toString();a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+const url=srv()+'/download?'+p.toString();
+if(!SELF){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();m.textContent='서버 화면에서 받아 주세요.';return}
+const bad=t=>{m.textContent=t;m.style.color='var(--danger)'};
+busy=true;$('make').disabled=true;const t0=Date.now();const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent='서버가 영상을 받아서 자르는 중이에요… '+Math.round((Date.now()-t0)/1000)+'초 (잠든 서버는 1분쯤 더 걸려요)'},1000);m.dataset.recv='';
+try{const r=await fetch(url);
+if(!r.ok){let d='';try{d=(await r.json()).detail}catch(x){}bad(d||('받지 못했어요 (오류 '+r.status+').'));return}
+const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;m.dataset.recv='1';
+for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;m.textContent='휴대폰으로 옮기는 중… '+(got/1048576).toFixed(1)+'MB'+(total?' / '+(total/1048576).toFixed(1)+'MB':'')}
+let name='video.mp4';const cd=r.headers.get('content-disposition')||'';const mm=cd.match(/filename\*=utf-8''([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);if(mm){try{name=decodeURIComponent(mm[1])}catch(x){name=mm[1]}}
+const blob=new Blob(parts);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+m.textContent='다 됐어요! '+name+' 저장 창을 확인해 주세요.'}
+catch(x){bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
+finally{clearInterval(tick);busy=false;$('make').disabled=false;m.dataset.recv=''}};
 $('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};
 
 const NAMES={yt:'유튜브',x:'X',ig:'인스타그램',tt:'틱톡',th:'스레드',cz:'치지직',soop:'SOOP',tw:'트위치',fb:'페이스북',nb:'네이버 블로그',web:'웹사이트'};

@@ -1,4 +1,5 @@
 fastapi
 uvicorn[standard]
-yt-dlp
+yt-dlp[default]
 imageio-ffmpeg
+deno
