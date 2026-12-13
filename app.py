@@ -415,29 +415,82 @@ def feed(channel_id: str, key: str):
     return JSONResponse({"channel": root.findtext("a:title", "", ns), "items": items})
 
 
-@app.get("/xfeed")
-def xfeed(user: str, key: str):
-    """X(트위터) 계정의 최근 글을 로그인 없이 가져온다. X가 막으면 실패할 수 있다."""
-    check_key(key)
-    if not re.fullmatch(r"\w{1,15}", user):
-        raise HTTPException(400, "X 아이디가 올바르지 않아요.")
+def _x_items_from_json(obj) -> list[dict]:
+    """fxtwitter 응답에서 글 목록을 찾는다(구조가 조금 바뀌어도 되게 넓게 찾음)."""
+    out = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            tid = str(o.get("id") or o.get("id_str") or "")
+            text = o.get("text") or o.get("full_text") or o.get("raw_text") or ""
+            if isinstance(text, dict):
+                text = text.get("text", "")
+            if re.fullmatch(r"\d{6,25}", tid) and isinstance(text, str) and ("created_at" in o or "created_timestamp" in o):
+                ts = o.get("created_timestamp")
+                when = (__import__("datetime").datetime.utcfromtimestamp(ts).isoformat() + "Z") if isinstance(ts, (int, float)) else o.get("created_at", "")
+                img = ""
+                media = o.get("media") or {}
+                for k in ("photos", "all", "videos"):
+                    for m in (media.get(k) or []) if isinstance(media, dict) else []:
+                        img = m.get("thumbnail_url") or m.get("url") or ""
+                        if img:
+                            break
+                    if img:
+                        break
+                out.append({"id": tid, "text": re.sub(r"\s*https://t\.co/\w+$", "", text), "time": when, "img": img})
+                return
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(obj)
+    return out
+
+
+def _x_fx(user: str) -> list[dict]:
+    try:
+        return _x_items_from_json(json.loads(get_text(f"https://api.fxtwitter.com/2/profile/{user}/statuses")))
+    except Exception:
+        return []
+
+
+def _x_rss(user: str) -> list[dict]:
+    try:
+        root = ET.fromstring(get_text(f"https://fxtwitter.com/{user}/feed.xml").encode())
+    except Exception:
+        return []
+    items = []
+    for it in root.iter("item"):
+        link = it.findtext("link") or ""
+        m = re.search(r"/status/(\d+)", link)
+        if not m:
+            continue
+        desc = it.findtext("description") or ""
+        img = re.search(r'<img[^>]+src="([^"]+)"', desc)
+        text = re.sub(r"<[^>]+>", " ", it.findtext("title") or desc).strip()
+        items.append({"id": m.group(1), "text": re.sub(r"\s+", " ", text)[:280], "time": it.findtext("pubDate") or "",
+                      "img": img.group(1) if img else ""})
+    return items
+
+
+def _x_syndication(user: str) -> list[dict]:
     try:
         html = get_text("https://syndication.twitter.com/srv/timeline-profile/screen-name/" + user)
         m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
-        data = json.loads(m.group(1)) if m else {}
+        return _x_items_from_json(json.loads(m.group(1))) if m else []
     except Exception:
-        data = {}
-    entries = (((data.get("props") or {}).get("pageProps") or {}).get("timeline") or {}).get("entries") or []
-    items = []
-    for e in entries:
-        t = ((e.get("content") or {}).get("tweet")) or {}
-        tid = t.get("id_str")
-        if not tid:
-            continue
-        media = ((t.get("extended_entities") or t.get("entities") or {}).get("media")) or []
-        img = next((x.get("media_url_https") for x in media if x.get("media_url_https")), "")
-        text = re.sub(r"\s*https://t\.co/\w+$", "", t.get("full_text") or t.get("text") or "")
-        items.append({"id": tid, "text": text, "time": t.get("created_at", ""), "img": img})
-    if not items:
-        raise HTTPException(502, "X가 로그인 없이는 글을 안 보여 줘요. 원본에서 봐 주세요.")
-    return JSONResponse({"items": items[:20]})
+        return []
+
+
+@app.get("/xfeed")
+def xfeed(user: str, key: str):
+    """X(트위터) 계정의 최근 글을 로그인 없이 가져온다. 여러 길을 차례로 시도한다."""
+    check_key(key)
+    if not re.fullmatch(r"\w{1,15}", user):
+        raise HTTPException(400, "X 아이디가 올바르지 않아요.")
+    for way in (_x_fx, _x_rss, _x_syndication):
+        items = way(user)
+        if items:
+            return JSONResponse({"items": items[:20]})
+    raise HTTPException(502, "X가 지금은 글을 안 보여 줘요. 원본에서 봐 주세요.")
