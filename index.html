@@ -117,8 +117,8 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 </div>
 <div class="dl-r">
 <div class="two">
-<div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 1:05"></div>
-<div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 2:30"></div>
+<div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 105 → 1:05"></div>
+<div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 230 → 2:30"></div>
 </div>
 <span class="label">화질</span>
 <div class="dd" id="dd">
@@ -255,7 +255,7 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <h3>2. 영상 다운로드</h3>
 <ol>
 <li>유튜브 링크를 붙여 넣어요. 공유 버튼으로 복사한 youtu.be 링크도 돼요.</li>
-<li>구간만 받으려면 시작·끝을 <code>1:05</code>처럼 적어요. 비우면 전체를 받아요.</li>
+<li>구간만 받으려면 시작·끝을 적어요. 숫자만 적어도 돼요: <code>105</code>는 1:05, <code>1500</code>은 15:00, <code>13000</code>은 1:30:00. 비우면 전체를 받아요.</li>
 <li>화질 버튼(<b>720p ▼</b>)으로 고르고 <b>받기</b>를 누르면, 잠시 뒤 저장 창이 떠요.</li>
 </ol>
 </div>
@@ -279,6 +279,7 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <li><b>첫 받기가 오래 걸려요:</b> 무료 서버는 15분 동안 안 쓰면 잠들어요. 깨어나는 데 1분쯤 걸리니 잠시 기다려 주세요.</li>
 <li><b>“비밀번호가 맞지 않아요”:</b> 서버 연결의 비밀번호를 ACCESS_KEY와 똑같이 넣어 주세요.</li>
 <li><b>“유튜브가 이 서버 접속을 막았어요”:</b> 시간이 지나면 풀리기도 해요.</li>
+<li><b>GitHub 파일을 바꿨는데 그대로예요:</b> Render에서 <b>Manual Deploy → Deploy latest commit</b>을 눌러 주세요.</li>
 <li>등록한 채널과 설정은 이 기기 브라우저에만 저장돼요.</li>
 </ul>
 </div>
@@ -331,7 +332,7 @@ function showTab(t){if(!['dl','feed','ch','help'].includes(t))t='dl';document.qu
 document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();showTab(a.dataset.tab)});
 {let t='dl';try{t=localStorage.getItem('mh_tab')||'dl'}catch(e){}showTab(t)}
 function vid(u){u=(u||'').trim();let m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];if(/^[\w-]{11}$/.test(u))return u;return null}
-function secs(t){t=(t||'').trim();if(!t)return null;if(/^\d+(\.\d+)?$/.test(t))return +t;const p=t.split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)}
+function secs(t){t=(t||'').trim();if(!t)return null;if(/^\d+$/.test(t)){let v=0,m=1;for(let i=t.length;i>0;i-=2){v+=(+t.slice(Math.max(0,i-2),i))*m;m*=60}return v}if(/^\d+\.\d+$/.test(t))return +t;const p=t.split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)}
 function fmt(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 let mode='720';
 function ddOpen(o){$('dd').classList.toggle('open',o);$('fmt').hidden=!o;$('ddbtn').setAttribute('aria-expanded',o)}
@@ -366,7 +367,7 @@ try{const r=await fetch(s+'/health',{cache:'no-store'});const j=await r.json();s
 $('make').onclick=()=>{build();const id=vid($('url').value),m=$('dlmsg');if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
 if(!srv()||!ls('mh_key')){$('srvbox').open=true;m.textContent='먼저 서버 주소와 비밀번호를 저장해 주세요.';return}
 const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number.isNaN(e)||(s!=null&&e!=null&&e<=s)){m.textContent='구간을 확인해 주세요.';return}
-const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',String(s));if(e!=null)p.set('end',String(e));
+const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',fmt(Math.floor(s)));if(e!=null)p.set('end',fmt(Math.ceil(e)));
 m.textContent='서버가 받아서 자르는 중이에요. 길이에 따라 몇십 초에서 몇 분 걸리고, 끝나면 저장 창이 떠요.';
 const a=document.createElement('a');a.href=srv()+'/download?'+p.toString();a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
 $('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};

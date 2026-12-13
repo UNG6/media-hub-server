@@ -39,11 +39,18 @@ def to_secs(t: str | None) -> float | None:
     if t is None or t.strip() == "":
         return None
     t = t.strip()
-    if re.fullmatch(r"\d+(\.\d+)?", t):
+    if re.fullmatch(r"\d+", t):
+        # 숫자만 적으면 뒤에서부터 두 자리씩 초·분·시: 1500 → 15:00, 13000 → 1:30:00
+        total, mul = 0.0, 1
+        while t:
+            total += int(t[-2:]) * mul
+            t, mul = t[:-2], mul * 60
+        return total
+    if re.fullmatch(r"\d+\.\d+", t):
         return float(t)
     parts = t.split(":")
     if not all(re.fullmatch(r"\d+(\.\d+)?", p) for p in parts) or len(parts) > 3:
-        raise HTTPException(400, "시간은 1:05 또는 65처럼 적어 주세요.")
+        raise HTTPException(400, "시간은 1:05 또는 105처럼 적어 주세요.")
     total = 0.0
     for p in parts:
         total = total * 60 + float(p)
