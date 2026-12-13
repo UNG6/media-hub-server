@@ -34,7 +34,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font
 </div>
 <div style="height:3px;background:var(--line-strong);border-radius:3px;margin:16px 0 12px"></div>
 <nav id="tabs" role="tablist" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none">
-<a href="#dl" data-tab="dl" role="tab" class="tab on" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);background:var(--ink);color:var(--ink-inv);text-decoration:none;font-size:15px;font-weight:700">영상 다운로드</a>
+<a href="#dl" data-tab="dl" role="tab" class="tab on" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);background:var(--ink);color:var(--ink-inv);text-decoration:none;font-size:15px;font-weight:700">클립 박물관</a>
 <a href="#feed" data-tab="feed" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">소식창</a>
 <a href="#ch" data-tab="ch" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">채널 확인</a>
 <a href="#help" data-tab="help" role="tab" class="tab" style="flex:none;padding:9px 18px;border-radius:999px;border:2px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700">사용법</a>
@@ -104,11 +104,21 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .two label{margin-top:var(--s4)}
+.rowhead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s4);margin:var(--s4) 0}
+.clip{position:relative;cursor:pointer}
+.clip .thumb{position:relative;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:var(--surface-2);border:2px solid var(--line-strong)}
+.clip .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.clip .rg{position:absolute;right:6px;bottom:6px;background:var(--ink);color:var(--ink-inv);font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
+.clip .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.clip b{display:block;margin-top:6px;font-size:var(--fs-sm);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.clip .cx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;line-height:1}
+.cempty{grid-column:1/-1;color:var(--muted);font-size:var(--fs-sm);padding:var(--s4);border:2px dashed var(--line);border-radius:var(--r-md);text-align:center}
 </style>
 <div class="pane on" id="pane-dl">
 <section id="dl" class="card">
-<h2>영상 다운로드</h2>
-<p class="sub">구간을 비워 두면 전체를, 시작·끝을 넣으면 그 구간만 받아요.</p>
+<h2>클립 박물관</h2>
+<p class="sub">영상에서 좋아하는 부분만 골라 두면, 누를 때마다 그 부분만 재생돼요.</p>
 <div class="dlgrid">
 <div class="dl-l">
 <label for="url" style="margin-top:0">유튜브 링크</label>
@@ -120,36 +130,22 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <div><label for="start">시작</label><input id="start" inputmode="numeric" placeholder="예: 105 → 1:05"></div>
 <div><label for="end">끝</label><input id="end" inputmode="numeric" placeholder="예: 230 → 2:30"></div>
 </div>
-<span class="label">화질</span>
-<div class="dd" id="dd">
-<button type="button" class="ddbtn" id="ddbtn" aria-haspopup="listbox" aria-expanded="false"><span id="ddval">720p</span><span class="caret">▼</span></button>
-<ul class="ddlist" id="fmt" role="listbox" hidden>
-<li data-v="best" role="option">최고 화질</li>
-<li data-v="2160" role="option">2160p (4K)</li>
-<li data-v="1440" role="option">1440p</li>
-<li data-v="1080" role="option">1080p</li>
-<li data-v="720" role="option" class="on">720p</li>
-<li data-v="480" role="option">480p</li>
-<li data-v="360" role="option">360p</li>
-<li data-v="240" role="option">240p</li>
-<li data-v="144" role="option">144p</li>
-<li data-v="mp3" role="option">소리만 (mp3)</li>
-</ul>
+<label for="cname">클립 이름</label><input id="cname" placeholder="비우면 영상 제목으로 저장돼요">
+<div id="summary" class="box">링크를 넣고 시작·끝을 적으면 여기 정리돼요.</div>
+<div class="btns"><button class="btn primary block" id="make">＋ 클립 저장</button></div>
+<p class="hint" id="dlmsg">끝을 비우면 시작부터 영상 끝까지예요.</p>
 </div>
-<p class="hint">고른 화질이 없으면 그보다 낮은 것 중 가장 좋은 화질로 받아요.</p>
-<div id="summary" class="box">링크를 넣으면 받을 내용이 여기 정리돼요.</div>
-<div class="btns"><button class="btn primary block" id="make">⤓ 받기</button></div>
-<p class="hint" id="dlmsg">아래 “서버 연결”을 한 번 해 두면 이 버튼으로 바로 받아져요.</p>
+</div>
+</section>
+<section id="museum" class="card">
+<div class="rowhead"><h2 style="margin:0">내 클립</h2><span class="muted" id="ccount"></span></div>
+<input id="cfind" placeholder="클립 이름으로 찾기" style="margin-top:var(--s3)">
+<div class="cgrid" id="clips"></div>
 <details id="srvbox" class="fold"><summary><span>서버 연결<span id="srvstate" class="muted">(아직 안 함)</span></span></summary>
 <label for="srv">서버 주소</label><input id="srv" inputmode="url" placeholder="https://media-hub-server.onrender.com">
 <label for="key">비밀번호</label><input id="key" type="password" placeholder="서버에 정한 ACCESS_KEY">
 <div class="btns"><button class="btn" id="srvsave">저장하고 확인</button></div>
 <p class="hint">이 기기에만 저장돼요.</p></details>
-<details class="fold"><summary><span class="muted" style="margin:0">참고: PC에 프로그램을 설치할 수 있을 때 쓰는 명령</span></summary>
-<div class="btns"><button class="btn sm" id="copy">명령 복사</button></div>
-<pre id="cmd">링크를 넣으면 명령이 만들어져요.</pre></details>
-</div>
-</div>
 </section>
 </div>
 
@@ -264,20 +260,21 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 <li>Language는 <b>Python 3</b>, Build Command는 <code>pip install -r requirements.txt</code>, Start Command는 <code>uvicorn app:app --host 0.0.0.0 --port $PORT</code>, Instance Type은 <b>Free</b>. Docker는 쓰지 않아요. 아래 <b>Environment Variables</b>에 이름 <code>ACCESS_KEY</code>, 값은 나만 아는 비밀번호를 넣고 <b>Deploy</b>.</li>
 <li><b>Live</b>가 뜨면 화면 위쪽의 <code>https://…onrender.com</code> 주소를 복사해요.</li>
 <li>크롬에서 그 주소를 열어요. 이게 실제로 쓰는 화면이에요. 메뉴의 <b>홈 화면에 추가</b>를 하면 앱처럼 열 수 있어요.</li>
-<li>“영상 다운로드” 탭 → <b>서버 연결</b>에 비밀번호를 넣고 “저장하고 확인”. “(연결됨)”이 뜨면 끝이에요.</li>
+<li>“클립 박물관” 탭 아래쪽 <b>서버 연결</b>에 비밀번호를 넣고 “저장하고 확인”. “(연결됨)”이 뜨면 끝이에요.</li>
 </ol>
-<h3>2. 영상 다운로드</h3>
+<h3>2. 클립 박물관</h3>
 <ol>
 <li>유튜브 링크를 붙여 넣어요. 공유 버튼으로 복사한 youtu.be 링크도 돼요.</li>
-<li>구간만 받으려면 시작·끝을 적어요. 숫자만 적어도 돼요: <code>105</code>는 1:05, <code>1500</code>은 15:00, <code>13000</code>은 1:30:00. 비우면 전체를 받아요.</li>
-<li>화질 버튼(<b>720p ▼</b>)으로 고르고 <b>받기</b>를 누르면, 잠시 뒤 저장 창이 떠요.</li>
+<li>시작·끝을 적어요. 숫자만 적어도 돼요: <code>105</code>는 1:05, <code>1500</code>은 15:00, <code>13000</code>은 1:30:00. 끝을 비우면 영상 끝까지예요.</li>
+<li>이름을 적고 <b>＋ 클립 저장</b>. 비우면 영상 제목으로 저장돼요.</li>
+<li><b>내 클립</b>에서 카드를 누르면 그 부분만 재생되고, ×로 지울 수 있어요.</li>
 </ol>
 </div>
 <div>
 <h3>3. 소식창</h3>
 <ul>
 <li>등록한 채널의 소식이 You · Insta · X처럼 사이트별로 한 줄씩 보여요. 옆으로 넘겨 보세요.</li>
-<li>유튜브 카드의 <b>⤓ 받기</b>를 누르면 그 영상이 다운로드 칸에 바로 들어가요.</li>
+<li>유튜브 카드를 누르면 사이트 안에서 재생돼요. <b>✂ 클립</b>을 누르면 그 영상이 클립 박물관에 바로 들어가요.</li>
 <li>인스타·X 카드는 누르면 그 계정으로 이동해요.</li>
 <li>새 영상이 안 보이면 <b>↻ 새로고침</b>.</li>
 </ul>
@@ -290,9 +287,8 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 </ul>
 <h3>잘 안 될 때</h3>
 <ul>
-<li><b>첫 받기가 오래 걸려요:</b> 무료 서버는 15분 동안 안 쓰면 잠들어요. 깨어나는 데 1분쯤 걸리니 잠시 기다려 주세요.</li>
+<li><b>소식창이 처음에 느려요:</b> 무료 서버는 15분 동안 안 쓰면 잠들어요. 깨어나는 데 1분쯤 걸리니 잠시 기다려 주세요.</li>
 <li><b>“비밀번호가 맞지 않아요”:</b> 서버 연결의 비밀번호를 ACCESS_KEY와 똑같이 넣어 주세요.</li>
-<li><b>“유튜브가 이 서버 접속을 막았어요”:</b> 시간이 지나면 풀리기도 해요.</li>
 <li><b>GitHub 파일을 바꿨는데 그대로예요:</b> Render에서 <b>Manual Deploy → Deploy latest commit</b>을 눌러 주세요.</li>
 <li>등록한 채널과 설정은 이 기기 브라우저에만 저장돼요.</li>
 </ul>
@@ -348,28 +344,31 @@ document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault()
 function vid(u){u=(u||'').trim();let m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];if(/^[\w-]{11}$/.test(u))return u;return null}
 function secs(t){t=(t||'').trim();if(!t)return null;if(/^\d+$/.test(t)){let v=0,m=1;for(let i=t.length;i>0;i-=2){v+=(+t.slice(Math.max(0,i-2),i))*m;m*=60}return v}if(/^\d+\.\d+$/.test(t))return +t;const p=t.split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)}
 function fmt(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
-let mode='720';
-function ddOpen(o){$('dd').classList.toggle('open',o);$('fmt').hidden=!o;$('ddbtn').setAttribute('aria-expanded',o)}
-$('ddbtn').onclick=e=>{e.stopPropagation();ddOpen($('fmt').hidden)};
-document.addEventListener('click',()=>ddOpen(false));
-document.querySelectorAll('#fmt li').forEach(c=>c.onclick=e=>{e.stopPropagation();document.querySelectorAll('#fmt li').forEach(d=>d.classList.remove('on'));c.classList.add('on');mode=c.dataset.v;$('ddval').textContent=c.textContent;ddOpen(false);build()});
 function preview(){const id=vid($('url').value);const p=$('player');if(!id){p.innerHTML='링크를 넣으면 여기서 미리 볼 수 있어요';return}
-const s=secs($('start').value),e=secs($('end').value);let q='?rel=0';if(s>0)q+='&start='+Math.floor(s);if(e>0)q+='&end='+Math.floor(e);
-p.innerHTML='<iframe src="https://www.youtube.com/embed/'+id+q+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}
-function build(){const id=vid($('url').value);const out=$('cmd'),sm=$('summary');const bad=t=>{out.textContent=t;sm.textContent=t};if(!id){bad('유튜브 링크를 확인해 주세요.');return}
-const s=secs($('start').value),e=secs($('end').value);
-if(Number.isNaN(s)||Number.isNaN(e)){bad('시간은 1:05 또는 65처럼 적어 주세요.');return}
-if(s!=null&&e!=null&&e<=s){bad('끝 시간이 시작보다 뒤여야 해요.');return}
-const q=mode==='mp3'?'소리만 (mp3)':mode==='best'?'최고 화질':(mode==='2160'?'4K':mode+'p');
-const rg=(s==null&&e==null)?'영상 전체':((s!=null?fmt(s):'처음')+' ~ '+(e!=null?fmt(e):'끝')+(s!=null&&e!=null?' ('+fmt(e-s)+' 분량)':''));
-sm.innerHTML='<b>받을 내용</b><br>화질: '+q+'<br>구간: '+rg;
-const url='https://www.youtube.com/watch?v='+id;let c='yt-dlp ';
-if(mode==='mp3')c+='-x --audio-format mp3 ';else if(mode==='best')c+='-f "bv*+ba/b" --merge-output-format mp4 ';else c+='-f "bv*[height<='+mode+']+ba/b[height<='+mode+']" --merge-output-format mp4 ';
-let name='%(title)s';
-if(s!=null||e!=null){const a=s!=null?fmt(s):'0:00',b=e!=null?fmt(e):'inf';c+='--download-sections "*'+a+'-'+b+'" --force-keyframes-at-cuts ';name+=' ['+a.replace(/:/g,'.')+'-'+b.replace(/:/g,'.')+']'}
-c+='-o "'+name+'.%(ext)s" "'+url+'"';out.textContent=c}
+const s=secs($('start').value),e=secs($('end').value);let q='?rel=0&playsinline=1';if(s>0)q+='&start='+Math.floor(s);if(e>0)q+='&end='+Math.floor(e);
+p.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+q+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}
+function check(){const id=vid($('url').value);if(!id)return '유튜브 링크를 확인해 주세요.';const s=secs($('start').value),e=secs($('end').value);
+if(Number.isNaN(s)||Number.isNaN(e))return '시간은 1:05 또는 105처럼 적어 주세요.';if(s!=null&&e!=null&&e<=s)return '끝 시간이 시작보다 뒤여야 해요.';return ''}
+function build(){const sm=$('summary'),bad=check();if(bad){sm.textContent=bad;return}const s=secs($('start').value)||0,e=secs($('end').value);
+sm.innerHTML='<b>저장할 클립</b><br>구간: '+fmt(s)+' ~ '+(e!=null?fmt(e)+' ('+fmt(e-s)+' 분량)':'영상 끝')}
 ['url','start','end'].forEach(k=>$(k).addEventListener('change',()=>{preview();build()}));
 $('url').addEventListener('input',()=>{if(vid($('url').value)){preview();build()}});
+['start','end'].forEach(k=>$(k).addEventListener('blur',()=>{const v=$(k).value.trim();if(/^\d+$/.test(v)){$(k).value=fmt(secs(v));build()}}));
+function clips(){try{return JSON.parse(localStorage.getItem('mh_clips')||'[]')}catch(e){return []}}
+function saveClips(a){try{localStorage.setItem('mh_clips',JSON.stringify(a))}catch(e){}}
+function clipSrc(c){let q='?autoplay=1&playsinline=1&rel=0&start='+Math.floor(c.s||0);if(c.e!=null)q+='&end='+Math.floor(c.e);return 'https://www.youtube-nocookie.com/embed/'+c.v+q}
+function renderClips(){const all=clips(),f=($('cfind').value||'').trim().toLowerCase();const a=all.filter(c=>!f||(c.t||'').toLowerCase().includes(f));
+$('ccount').textContent=all.length?all.length+'개':'';
+$('clips').innerHTML=a.length?a.map(c=>'<div class="clip" data-id="'+esc(c.id)+'"><div class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+esc(c.v)+'/mqdefault.jpg"><span class="pl">▶</span><span class="rg">'+fmt(c.s||0)+(c.e!=null?' ~ '+fmt(c.e):' ~')+'</span></div><button class="cx" title="지우기" data-x="'+esc(c.id)+'">×</button><b>'+esc(c.t||'클립')+'</b></div>').join(''):'<div class="cempty">'+(all.length?'찾는 클립이 없어요.':'아직 저장한 클립이 없어요. 위에서 링크와 구간을 넣고 “클립 저장”을 눌러 보세요.')+'</div>';
+$('clips').querySelectorAll('.clip').forEach(d=>d.onclick=e=>{const x=e.target.closest('.cx');const list=clips();if(x){e.stopPropagation();if(confirm('이 클립을 지울까요?')){saveClips(list.filter(c=>c.id!==x.dataset.x));renderClips()}return}
+const c=list.find(c=>c.id===d.dataset.id);if(c){if(SELF)openPlayer(clipSrc(c),c.t,'https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'16/9');else window.open('https://youtu.be/'+c.v+'?t='+Math.floor(c.s||0),'_blank','noopener')}})}
+$('cfind').oninput=renderClips;
+async function vtitle(v){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));if(r.ok)return (await r.json()).title||''}catch(e){}return ''}
+$('make').onclick=async()=>{build();const m=$('dlmsg'),bad=check();m.style.color='';if(bad){m.textContent=bad;m.style.color='var(--danger)';return}
+const v=vid($('url').value),s=secs($('start').value)||0,e=secs($('end').value);let t=$('cname').value.trim();
+if(!t){m.textContent='영상 제목을 가져오는 중…';t=await vtitle(v)||('클립 '+fmt(s))}
+const a=clips();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,s:Math.floor(s),e:e==null?null:Math.ceil(e),t});saveClips(a);
+$('cname').value='';$('start').value='';$('end').value='';preview();build();renderClips();m.textContent='저장했어요! 아래 “내 클립”에서 누르면 그 부분만 재생돼요.'};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
 const SELF=!!window.MH_SELF;if(!SELF)$('preview').style.display='block';
 function srv(){return SELF?location.origin:(ls('mh_srv')||'https://media-hub-server.onrender.com').replace(/\/+$/,'')}
@@ -378,32 +377,6 @@ function srvLabel(t){$('srvstate').textContent=t}
 if(srv())srvLabel('(저장됨)');
 $('srvsave').onclick=async()=>{let s=SELF?location.origin:$('srv').value.trim().replace(/\/+$/,'');if(s&&!/^https?:\/\//.test(s))s='https://'+s;$('srv').value=s;ls('mh_srv',s);ls('mh_key',$('key').value);srvLabel('(확인 중… 잠든 서버는 1분쯤 걸려요)');
 try{const r=await fetch(s+'/health',{cache:'no-store'});const j=await r.json();srvLabel(j.ok?'(연결됨)':'(응답이 이상해요)');if(j.ok)refresh()}catch(e){srvLabel('(연결 안 됨: 주소를 확인해 주세요)')}};
-let busy=false;
-let ctl=null;
-$('make').onclick=async()=>{build();const id=vid($('url').value),m=$('dlmsg');m.style.color='';if(busy){if(ctl)ctl.abort();return}if(!id){m.textContent='유튜브 링크를 먼저 넣어 주세요.';return}
-if(!srv()||!ls('mh_key')){$('srvbox').open=true;m.textContent='먼저 서버 주소와 비밀번호를 저장해 주세요.';return}
-const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number.isNaN(e)||(s!=null&&e!=null&&e<=s)){m.textContent='구간을 확인해 주세요.';return}
-const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',fmt(Math.floor(s)));if(e!=null)p.set('end',fmt(Math.ceil(e)));
-const url=srv()+'/download?'+p.toString();
-if(!SELF){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();m.textContent='서버 화면에서 받아 주세요.';return}
-const bad=t=>{m.textContent=t;m.style.color='var(--danger)'};const K='key='+encodeURIComponent(ls('mh_key'));
-const wait=ms=>new Promise((ok,no)=>{const h=setTimeout(ok,ms);ctl.signal.addEventListener('abort',()=>{clearTimeout(h);no(new DOMException('a','AbortError'))},{once:true})});
-const getj=async u=>{let last;for(let i=0;i<4;i++){try{const r=await fetch(u,{signal:ctl.signal});let j={};try{j=await r.json()}catch(x){}if(!r.ok)throw Object.assign(new Error(j.detail||('오류 '+r.status)),{srv:1});return j}catch(x){if(x.name==='AbortError'||x.srv)throw x;last=x;await wait(3000)}}throw last};
-busy=true;ctl=new AbortController();$('make').textContent='✕ 받기 취소';const t0=Date.now();let job=null,st='서버를 깨우는 중이에요 (잠든 서버는 1분쯤 걸려요)';const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent=st+'… '+Math.round((Date.now()-t0)/1000)+'초'},1000);m.dataset.recv='';
-try{job=(await getj(srv()+'/job/start?'+p.toString())).id;st='서버가 영상을 받는 중이에요';
-for(;;){await wait(2500);const j=await getj(srv()+'/job/'+job+'?'+K);if(j.state==='done')break;if(j.state!=='run'){bad(j.msg||'받지 못했어요.');job=null;return}st=j.msg||st}
-m.dataset.recv='1';m.textContent='휴대폰으로 옮기는 중…';const r=await fetch(srv()+'/job/'+job+'/file?'+K,{signal:ctl.signal});
-if(!r.ok){let d='';try{d=(await r.json()).detail}catch(x){}bad(d||('받지 못했어요 (오류 '+r.status+').'));return}
-const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;
-for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;m.textContent='휴대폰으로 옮기는 중… '+(got/1048576).toFixed(1)+'MB'+(total?' / '+(total/1048576).toFixed(1)+'MB':'')}
-let name='video.mp4';const cd=r.headers.get('content-disposition')||'';const mm=cd.match(/filename\*=utf-8''([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);if(mm){try{name=decodeURIComponent(mm[1])}catch(x){name=mm[1]}}
-const blob=new Blob(parts);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-job=null;m.textContent='다 됐어요! '+name+' 저장 창을 확인해 주세요.'}
-catch(x){if(x&&x.name==='AbortError'){if(job)fetch(srv()+'/job/'+job+'/cancel?'+K).catch(()=>{});m.textContent='받기를 취소했어요.';m.style.color=''}else if(x&&x.srv)bad(x.message);else bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
-finally{clearInterval(tick);busy=false;ctl=null;$('make').textContent='⤓ 받기';m.dataset.recv=''}};
-['start','end'].forEach(k=>$(k).addEventListener('blur',()=>{const v=$(k).value.trim();if(/^\d+$/.test(v)){$(k).value=fmt(secs(v));build()}}));
-$('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};
-
 const NAMES={yt:'유튜브',x:'X',ig:'인스타그램',tt:'틱톡',th:'스레드',cz:'치지직',soop:'SOOP',tw:'트위치',fb:'페이스북',nb:'네이버 블로그',web:'웹사이트'};
 function detect(raw){let s=(raw||'').trim();if(!s)return null;
 if(/^UC[\w-]{22}$/.test(s))return{p:'yt',h:s,link:'https://www.youtube.com/channel/'+s};
@@ -432,11 +405,11 @@ function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return '';if(d<
 let cache={};
 function xold(u){try{const j=JSON.parse(ls('mh_x_'+u)||'null');return j&&j.items&&j.items.length?j:null}catch(e){return null}}
 function handle(c){try{return decodeURIComponent(new URL(c.link).pathname.split('/').filter(Boolean)[0]||'').replace(/^@/,'')}catch(e){return (c.h||'').replace(/^@/,'')}}
-function card(o){const emb=o.emb||(o.vid?'https://www.youtube-nocookie.com/embed/'+o.vid+'?autoplay=1&playsinline=1':'');return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"'+(emb&&SELF?' data-play="'+esc(emb)+'" data-r="'+esc(o.ratio||'16/9')+'" data-t="'+esc(o.title)+'"':'')+'><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(emb&&SELF||o.vid?'<div class="acts">'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">⤓ 받기</button>':'')+(emb&&SELF?'<button class="gob" data-h="'+esc(o.href)+'">↗ 원본</button>':'')+'</div>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
+function card(o){const emb=o.emb||(o.vid?'https://www.youtube-nocookie.com/embed/'+o.vid+'?autoplay=1&playsinline=1':'');return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"'+(emb&&SELF?' data-play="'+esc(emb)+'" data-r="'+esc(o.ratio||'16/9')+'" data-t="'+esc(o.title)+'"':'')+'><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(emb&&SELF||o.vid?'<div class="acts">'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">✂ 클립</button>':'')+(emb&&SELF?'<button class="gob" data-h="'+esc(o.href)+'">↗ 원본</button>':'')+'</div>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
 function openPlayer(src,t,href,r){$('ptitle').textContent=t||'';$('popen').href=href||src;$('pbox').style.setProperty('--pr',r||'16/9');$('pframe').src=src;$('pover').classList.add('on');$('pover').setAttribute('aria-hidden','false')}
 function closePlayer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('pframe').src='about:blank';$('pover').classList.remove('on');$('pover').setAttribute('aria-hidden','true')}
 function psize(v){v=Math.min(100,Math.max(30,+v||92));$('psize').value=v;$('pbox').style.setProperty('--pw',v+'vw');$('pbox').style.width='';$('pbox').style.height='';try{localStorage.setItem('mh_psize',v)}catch(e){}}
-psize(ls('mh_psize')||92);$('psize').oninput=e=>psize(e.target.value);
+psize(ls('mh_psize')||92);renderClips();$('psize').oninput=e=>psize(e.target.value);
 $('pclose').onclick=closePlayer;$('pover').onclick=e=>{if(e.target.id==='pover')closePlayer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pover').classList.contains('on'))closePlayer()});
 $('pfull').onclick=()=>{const b=$('pbox');if(document.fullscreenElement)document.exitFullscreen();else if(b.requestFullscreen)b.requestFullscreen().catch(()=>{});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()};
@@ -463,7 +436,7 @@ else if(p==='ig')chs.forEach(c=>{const u=handle(c);cards.push({href:c.link,title
 else if(p==='x'){chs.forEach(c=>{const u=handle(c),f=cache['X:'+u];if(f&&f.items&&f.items.length)f.items.forEach(t=>cards.push({t:+new Date(t.time),href:'https://x.com/'+u+'/status/'+t.id,title:t.text||'(사진·영상)',ch:c.n||c.h,when:ago(t.time),img:t.img,ph:'𝕏',emb:'https://platform.twitter.com/embed/Tweet.html?id='+t.id+'&dnt=true',ratio:'3/4'}));else cards.push({t:0,href:c.link,title:f&&f.err?f.err:(srv()&&ls('mh_key')?'불러오는 중…':'최신 글 보러 가기'),ch:c.n||c.h,ph:'𝕏'})});cards.sort((x,y)=>y.t-x.t)}
 else chs.forEach(c=>cards.push({href:c.link,title:'최신 글 보러 가기',ch:c.n||c.h,ph:label[0]}));
 return '<div class="lane" style="--lc:'+col+'"><div class="lanehead"><b>'+label+'</b><i></i></div><div class="strip"><div class="hrow">'+cards.map(card).join('')+'</div></div></div>'}).join('');
-$('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;preview();build();showTab('dl')});
+$('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;preview();build();showTab('dl');setTimeout(()=>$('start').focus(),300)});
 $('lanes').querySelectorAll('.gob').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();window.open(b.dataset.h,'_blank','noopener')});
 $('lanes').querySelectorAll('.vc[data-play]').forEach(a=>a.onclick=e=>{e.preventDefault();openPlayer(a.dataset.play,a.dataset.t,a.getAttribute('href'),a.dataset.r)})}
 async function refresh(){const a=load();if(!srv()||!ls('mh_key'))return render();let changed=false;
