@@ -4,6 +4,7 @@
   ACCESS_KEY  필수. 페이지에 넣는 비밀번호. 다른 사람이 서버를 쓰지 못하게 막는다.
   MAX_MINUTES 선택. 한 번에 받을 수 있는 최대 길이(분). 기본 180.
 """
+import json
 import os
 import re
 import shutil
@@ -221,38 +222,71 @@ def download(
                         background=BackgroundTask(shutil.rmtree, work, True))
 
 
+CID_PATTERNS = [re.compile(x) for x in (
+    r'"externalId"\s*:\s*"(UC[\w-]{22})"',
+    r'<meta itemprop="(?:identifier|channelId)" content="(UC[\w-]{22})"',
+    r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"',
+    r'"videoDetails".{0,4000}?"channelId"\s*:\s*"(UC[\w-]{22})"',
+    r'"channelId"\s*:\s*"(UC[\w-]{22})"',
+)]
+CNAME = re.compile(r'"(?:ownerChannelName|author)"\s*:\s*"([^"]{1,100})"')
+
+
+def page_cid(url: str) -> tuple[str, str]:
+    """유튜브 페이지 글에서 채널 ID와 이름을 찾는다. 영상 받기와 달리 막힐 일이 적다."""
+    try:
+        html = get_text(url)
+    except Exception:
+        return "", ""
+    cid = next((m.group(1) for p in CID_PATTERNS if (m := p.search(html))), "")
+    n = CNAME.search(html)
+    return cid, (n.group(1) if n else "")
+
+
 @app.get("/resolve")
 def resolve(url: str, key: str):
-    """유튜브 @아이디 주소 같은 채널 링크를 UC로 시작하는 채널 ID로 바꾼다."""
+    """유튜브 @아이디 주소나 영상 주소를 UC로 시작하는 채널 ID로 바꾼다."""
     check_key(key)
     m = re.search(r"(UC[\w-]{22})", url)
     if m:
         return {"channel_id": m.group(1)}
     v = YT_ID.search(url)
     if v:
-        r = run_yt(["yt-dlp", "--skip-download", "--no-playlist", "--print", "%(channel_id)s\t%(channel)s",
-                 f"https://www.youtube.com/watch?v={v.group(1)}"], timeout=60)
-        line = (r.stdout.strip().splitlines() or [""])[0].split("\t")
-        if not re.fullmatch(r"UC[\w-]{22}", line[0]):
+        watch = f"https://www.youtube.com/watch?v={v.group(1)}"
+        cid, name = page_cid(watch)
+        if not cid:
+            try:
+                o = json.loads(get_text("https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(watch)))
+                name = o.get("author_name", "")
+                cid, _ = page_cid(o.get("author_url", ""))
+            except Exception:
+                pass
+        if not cid:
+            r = run_yt(["yt-dlp", "--skip-download", "--no-playlist", "--print", "%(channel_id)s\t%(channel)s", watch], timeout=60)
+            line = (r.stdout.strip().splitlines() or [""])[0].split("\t")
+            if re.fullmatch(r"UC[\w-]{22}", line[0]):
+                cid, name = line[0], (line[1] if len(line) > 1 else name)
+        if not cid:
             raise HTTPException(404, "영상의 채널을 찾지 못했어요.")
-        return {"channel_id": line[0], "name": line[1] if len(line) > 1 else ""}
+        return {"channel_id": cid, "name": name}
     if not re.match(r"^(https?://)?(www\.|m\.)?youtube\.com/", url) and not url.startswith("@"):
         raise HTTPException(400, "유튜브 채널 링크만 바꿀 수 있어요.")
     target = url if not url.startswith("@") else f"https://www.youtube.com/{url}"
     target = target.split("?")[0].split("#")[0]
     if not target.startswith("http"):
         target = "https://" + target
-    target = re.sub(r"/(videos|featured|shorts|streams|about)/?$", "", target)
-    r = run_yt(["yt-dlp", "--flat-playlist", "--playlist-items", "1", "--print", "channel_id",
-             target.rstrip("/") + "/videos"], timeout=60)
-    cid = (r.stdout.strip().splitlines() or [""])[0]
+    target = re.sub(r"/(videos|featured|shorts|streams|about)/?$", "", target).rstrip("/")
+    cid, _ = page_cid(target)
+    if not cid:
+        r = run_yt(["yt-dlp", "--flat-playlist", "--playlist-items", "1", "--print", "channel_id", target + "/videos"], timeout=60)
+        cid = (r.stdout.strip().splitlines() or [""])[0]
     if not re.fullmatch(r"UC[\w-]{22}", cid):
-        raise HTTPException(404, "채널을 찾지 못했어요.")
+        raise HTTPException(404, "채널을 찾지 못했어요. 채널 주소를 다시 확인해 주세요.")
     return {"channel_id": cid}
 
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-      "Accept-Language": "ko-KR,ko;q=0.9"}
+      "Accept-Language": "ko-KR,ko;q=0.9", "Cookie": "CONSENT=YES+1; SOCS=CAI"}
 OG_IMAGE = re.compile(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)', re.I)
 OG_IMAGE2 = re.compile(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']', re.I)
 
@@ -311,11 +345,15 @@ def feed(channel_id: str, key: str):
     if not re.fullmatch(r"UC[\w-]{22}", channel_id):
         raise HTTPException(400, "채널 ID가 올바르지 않아요.")
     rss = "https://www.youtube.com/feeds/videos.xml?channel_id=" + urllib.parse.quote(channel_id)
-    try:
-        with urllib.request.urlopen(rss, timeout=15) as f:
-            root = ET.fromstring(f.read())
-    except Exception:
-        raise HTTPException(502, "최신 영상을 가져오지 못했어요.")
+    root = None
+    for _ in range(2):
+        try:
+            root = ET.fromstring(get_text(rss).encode())
+            break
+        except Exception:
+            continue
+    if root is None:
+        raise HTTPException(502, "유튜브가 최신 영상 목록을 주지 않았어요. 잠시 뒤 새로고침해 보세요.")
     ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
     items = []
     for en in root.findall("a:entry", ns):

@@ -158,7 +158,7 @@ pre{background:var(--surface-2);border-radius:var(--r-md);padding:var(--s3);over
 .lane{margin-top:var(--s5)}
 .lane:first-child{margin-top:var(--s2)}
 .lanehead{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
-.lanehead b{font-size:var(--fs-xl);font-weight:900;letter-spacing:-.02em;color:var(--lc)}
+.lanehead b{flex:none;white-space:nowrap;font-size:var(--fs-xl);font-weight:900;letter-spacing:-.02em;color:var(--lc)}
 .lanehead i{flex:1;height:3px;border-radius:3px;background:var(--lc)}
 .strip{position:relative}
 .strip::after{content:"";position:absolute;top:0;right:-1px;bottom:0;width:56px;pointer-events:none;background:linear-gradient(to right,transparent,var(--surface))}
@@ -407,7 +407,7 @@ $('cid').addEventListener('input',()=>{const d=detect($('cid').value);$('detect'
 let mem=[];function load(){try{return JSON.parse(localStorage.getItem('mh_ch')||'[]')}catch(e){return mem}}
 function save(a){mem=a;try{localStorage.setItem('mh_ch',JSON.stringify(a))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-const LANES=[['yt','You','#ff2d2d'],['ig','Insta','#ff8a1f'],['x','X','#1f5cff'],['th','Threads','#888'],['tt','TikTok','#13c2c2'],['cz','치지직','#00b86b'],['soop','SOOP','#2b6cff'],['tw','Twitch','#9146ff'],['fb','Facebook','#1877f2'],['nb','Blog','#03c75a'],['web','Web','#888']];
+const LANES=[['yt','YouTube','#ff2d2d'],['ig','Instagram','#ff8a1f'],['x','X','#1f5cff'],['th','Threads','#888'],['tt','TikTok','#13c2c2'],['cz','치지직','#00b86b'],['soop','SOOP','#2b6cff'],['tw','Twitch','#9146ff'],['fb','Facebook','#1877f2'],['nb','Blog','#03c75a'],['web','Web','#888']];
 function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return '';if(d<3600)return Math.max(1,Math.floor(d/60))+'분 전';if(d<86400)return Math.floor(d/3600)+'시간 전';if(d<86400*30)return Math.floor(d/86400)+'일 전';if(d<86400*365)return Math.floor(d/86400/30)+'달 전';return Math.floor(d/86400/365)+'년 전'}
 let cache={};
 function card(o){return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">⤓ 받기</button>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
@@ -429,12 +429,12 @@ function render(){const a=load();
 renderList(a);
 if(!a.length){$('lanes').innerHTML='<p class="empty">“채널 확인” 탭에서 채널을 등록하면 여기에 소식이 모여요.</p>';return}
 $('lanes').innerHTML=LANES.filter(L=>a.some(c=>c.p===L[0])).map(([p,label,col])=>{const chs=a.filter(c=>c.p===p);let cards=[];
-if(p==='yt'){chs.forEach(c=>{const f=c.id&&cache[c.id];if(f&&f.items)f.items.forEach(v=>cards.push({t:+new Date(v.published),href:'https://www.youtube.com/watch?v='+v.id,img:'https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg',title:v.title,ch:c.n||f.channel||c.h,when:ago(v.published),vid:v.id}));else cards.push({t:0,href:c.link,title:f&&f.err?f.err:(srv()?'불러오는 중…':'서버를 연결하면 최신 영상이 보여요'),ch:c.n||c.h,ph:'▶'})});cards.sort((x,y)=>y.t-x.t)}
+if(p==='yt'){chs.forEach(c=>{const f=c.id&&cache[c.id];if(f&&f.items)f.items.forEach(v=>cards.push({t:+new Date(v.published),href:'https://www.youtube.com/watch?v='+v.id,img:'https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg',title:v.title,ch:c.n||f.channel||c.h,when:ago(v.published),vid:v.id}));else cards.push({t:0,href:c.link,title:f&&f.err?f.err:cache['L:'+c.link]?cache['L:'+c.link]:(!srv()||!ls('mh_key')?'서버 주소와 비밀번호를 넣으면 최신 영상이 보여요':'불러오는 중…'),ch:c.n||c.h,ph:'▶'})});cards.sort((x,y)=>y.t-x.t)}
 else chs.forEach(c=>cards.push({href:c.link,title:'최신 글 보러 가기',ch:c.n||c.h,ph:label[0]}));
 return '<div class="lane" style="--lc:'+col+'"><div class="lanehead"><b>'+label+'</b><i></i></div><div class="strip"><div class="hrow">'+cards.map(card).join('')+'</div></div></div>'}).join('');
 $('lanes').querySelectorAll('.dlb').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('url').value='https://youtu.be/'+b.dataset.v;preview();build();showTab('dl')})}
 async function refresh(){const a=load();if(!srv()||!ls('mh_key'))return render();let changed=false;
-for(const c of a){if(c.p==='yt'&&!c.id){try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));const j=await r.json();if(j.channel_id){c.id=j.channel_id;if(c.video){if(j.name&&!c.n)c.h=j.name;c.link='https://www.youtube.com/channel/'+j.channel_id;delete c.video}changed=true}}catch(e){}}}
+for(const c of a){if(c.p==='yt'&&!c.id){try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));const j=await r.json();if(!r.ok){cache['L:'+c.link]=j.detail||'채널을 찾지 못했어요';continue}if(j.channel_id){c.id=j.channel_id;if(c.video){if(j.name&&!c.n)c.h=j.name;c.link='https://www.youtube.com/channel/'+j.channel_id;delete c.video}changed=true}}catch(e){cache['L:'+c.link]='서버에 연결하지 못했어요'}}}
 await Promise.all(a.filter(c=>!c.img&&!c.noimg&&!c.video).map(async c=>{try{const r=await fetch(srv()+'/avatar?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));if(!r.ok)return;const j=await r.json();if(j.image&&/^https:\/\//.test(j.image))c.img=j.image;else c.noimg=1;changed=true}catch(e){}}));
 if(changed)save(a);render();
 await Promise.all(a.filter(c=>c.id).map(async c=>{try{const r=await fetch(srv()+'/feed?'+new URLSearchParams({channel_id:c.id,key:ls('mh_key')}));const j=await r.json();cache[c.id]=r.ok?j:{err:j.detail||'불러오지 못했어요'}}catch(e){cache[c.id]={err:'서버에 연결하지 못했어요'}}}));render()}
