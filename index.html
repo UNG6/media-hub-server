@@ -386,17 +386,22 @@ const s=secs($('start').value),e=secs($('end').value);if(Number.isNaN(s)||Number
 const p=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,key:ls('mh_key'),quality:mode});if(s!=null)p.set('start',fmt(Math.floor(s)));if(e!=null)p.set('end',fmt(Math.ceil(e)));
 const url=srv()+'/download?'+p.toString();
 if(!SELF){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();m.textContent='서버 화면에서 받아 주세요.';return}
-const bad=t=>{m.textContent=t;m.style.color='var(--danger)'};
-busy=true;ctl=new AbortController();$('make').textContent='✕ 받기 취소';const t0=Date.now();const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent='서버가 영상을 받아서 자르는 중이에요… '+Math.round((Date.now()-t0)/1000)+'초 (잠든 서버는 1분쯤 더 걸려요)'},1000);m.dataset.recv='';
-try{const r=await fetch(url,{signal:ctl.signal});
+const bad=t=>{m.textContent=t;m.style.color='var(--danger)'};const K='key='+encodeURIComponent(ls('mh_key'));
+const wait=ms=>new Promise((ok,no)=>{const h=setTimeout(ok,ms);ctl.signal.addEventListener('abort',()=>{clearTimeout(h);no(new DOMException('a','AbortError'))},{once:true})});
+const getj=async u=>{let last;for(let i=0;i<4;i++){try{const r=await fetch(u,{signal:ctl.signal});let j={};try{j=await r.json()}catch(x){}if(!r.ok)throw Object.assign(new Error(j.detail||('오류 '+r.status)),{srv:1});return j}catch(x){if(x.name==='AbortError'||x.srv)throw x;last=x;await wait(3000)}}throw last};
+busy=true;ctl=new AbortController();$('make').textContent='✕ 받기 취소';const t0=Date.now();let job=null,st='서버를 깨우는 중이에요 (잠든 서버는 1분쯤 걸려요)';const tick=setInterval(()=>{if(!m.dataset.recv)m.textContent=st+'… '+Math.round((Date.now()-t0)/1000)+'초'},1000);m.dataset.recv='';
+try{job=(await getj(srv()+'/job/start?'+p.toString())).id;st='서버가 영상을 받는 중이에요';
+for(;;){await wait(2500);const j=await getj(srv()+'/job/'+job+'?'+K);if(j.state==='done')break;if(j.state!=='run'){bad(j.msg||'받지 못했어요.');job=null;return}st=j.msg||st}
+m.dataset.recv='1';m.textContent='휴대폰으로 옮기는 중…';const r=await fetch(srv()+'/job/'+job+'/file?'+K,{signal:ctl.signal});
 if(!r.ok){let d='';try{d=(await r.json()).detail}catch(x){}bad(d||('받지 못했어요 (오류 '+r.status+').'));return}
-const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;m.dataset.recv='1';
+const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;
 for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;m.textContent='휴대폰으로 옮기는 중… '+(got/1048576).toFixed(1)+'MB'+(total?' / '+(total/1048576).toFixed(1)+'MB':'')}
 let name='video.mp4';const cd=r.headers.get('content-disposition')||'';const mm=cd.match(/filename\*=utf-8''([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);if(mm){try{name=decodeURIComponent(mm[1])}catch(x){name=mm[1]}}
 const blob=new Blob(parts);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-m.textContent='다 됐어요! '+name+' 저장 창을 확인해 주세요.'}
-catch(x){if(x&&x.name==='AbortError'){m.textContent='받기를 취소했어요.';m.style.color=''}else bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
+job=null;m.textContent='다 됐어요! '+name+' 저장 창을 확인해 주세요.'}
+catch(x){if(x&&x.name==='AbortError'){if(job)fetch(srv()+'/job/'+job+'/cancel?'+K).catch(()=>{});m.textContent='받기를 취소했어요.';m.style.color=''}else if(x&&x.srv)bad(x.message);else bad('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.')}
 finally{clearInterval(tick);busy=false;ctl=null;$('make').textContent='⤓ 받기';m.dataset.recv=''}};
+['start','end'].forEach(k=>$(k).addEventListener('blur',()=>{const v=$(k).value.trim();if(/^\d+$/.test(v)){$(k).value=fmt(secs(v));build()}}));
 $('copy').onclick=()=>{const t=$('cmd').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('copy').textContent='복사됨'},()=>{const r=document.createRange();r.selectNode($('cmd'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='선택됨, Ctrl+C'});setTimeout(()=>$('copy').textContent='명령 복사',1500)};
 
 const NAMES={yt:'유튜브',x:'X',ig:'인스타그램',tt:'틱톡',th:'스레드',cz:'치지직',soop:'SOOP',tw:'트위치',fb:'페이스북',nb:'네이버 블로그',web:'웹사이트'};
@@ -425,6 +430,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 const LANES=[['yt','YouTube','#ff2d2d'],['ig','Instagram','#ff8a1f'],['x','X','#1f5cff'],['th','Threads','#888'],['tt','TikTok','#13c2c2'],['cz','치지직','#00b86b'],['soop','SOOP','#2b6cff'],['tw','Twitch','#9146ff'],['fb','Facebook','#1877f2'],['nb','Blog','#03c75a'],['web','Web','#888']];
 function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return '';if(d<3600)return Math.max(1,Math.floor(d/60))+'분 전';if(d<86400)return Math.floor(d/3600)+'시간 전';if(d<86400*30)return Math.floor(d/86400)+'일 전';if(d<86400*365)return Math.floor(d/86400/30)+'달 전';return Math.floor(d/86400/365)+'년 전'}
 let cache={};
+function xold(u){try{const j=JSON.parse(ls('mh_x_'+u)||'null');return j&&j.items&&j.items.length?j:null}catch(e){return null}}
 function handle(c){try{return decodeURIComponent(new URL(c.link).pathname.split('/').filter(Boolean)[0]||'').replace(/^@/,'')}catch(e){return (c.h||'').replace(/^@/,'')}}
 function card(o){const emb=o.emb||(o.vid?'https://www.youtube-nocookie.com/embed/'+o.vid+'?autoplay=1&playsinline=1':'');return '<a class="vc" target="_blank" rel="noopener" href="'+esc(o.href)+'"'+(emb&&SELF?' data-play="'+esc(emb)+'" data-r="'+esc(o.ratio||'16/9')+'" data-t="'+esc(o.title)+'"':'')+'><div class="thumb">'+(o.img?'<img loading="lazy" alt="" src="'+esc(o.img)+'">':'<span class="ph">'+esc(o.ph||'↗')+'</span>')+'</div>'+(emb&&SELF||o.vid?'<div class="acts">'+(o.vid?'<button class="dlb" data-v="'+esc(o.vid)+'">⤓ 받기</button>':'')+(emb&&SELF?'<button class="gob" data-h="'+esc(o.href)+'">↗ 원본</button>':'')+'</div>':'')+'<div class="vt">'+esc(o.title)+'</div><div class="vm"><span>'+esc(o.ch)+'</span>'+(o.when?'<span>· '+esc(o.when)+'</span>':'')+'</div></a>'}
 function openPlayer(src,t,href,r){$('ptitle').textContent=t||'';$('popen').href=href||src;$('pbox').style.setProperty('--pr',r||'16/9');$('pframe').src=src;$('pover').classList.add('on');$('pover').setAttribute('aria-hidden','false')}
@@ -464,7 +470,7 @@ async function refresh(){const a=load();if(!srv()||!ls('mh_key'))return render()
 for(const c of a){if(c.p==='yt'&&!c.id){try{const r=await fetch(srv()+'/resolve?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));const j=await r.json();if(!r.ok){cache['L:'+c.link]=j.detail||'채널을 찾지 못했어요';continue}if(j.channel_id){c.id=j.channel_id;if(c.video){if(j.name&&!c.n)c.h=j.name;c.link='https://www.youtube.com/channel/'+j.channel_id;delete c.video}changed=true}}catch(e){cache['L:'+c.link]='서버에 연결하지 못했어요'}}}
 await Promise.all(a.filter(c=>!c.img&&!c.noimg&&!c.video).map(async c=>{try{const r=await fetch(srv()+'/avatar?'+new URLSearchParams({url:c.link,key:ls('mh_key')}));if(!r.ok)return;const j=await r.json();if(j.image&&/^https:\/\//.test(j.image))c.img=j.image;else c.noimg=1;changed=true}catch(e){}}));
 if(changed)save(a);render();
-await Promise.all(a.filter(c=>c.p==='x'&&/^\w{1,15}$/.test(handle(c))).map(async c=>{const u=handle(c);try{const r=await fetch(srv()+'/xfeed?'+new URLSearchParams({user:u,key:ls('mh_key')}));const j=await r.json();cache['X:'+u]=r.ok?j:{err:j.detail||'불러오지 못했어요'}}catch(e){cache['X:'+u]={err:'서버에 연결하지 못했어요'}}}).concat(a.filter(c=>c.id).map(async c=>{try{const r=await fetch(srv()+'/feed?'+new URLSearchParams({channel_id:c.id,key:ls('mh_key')}));const j=await r.json();cache[c.id]=r.ok?j:{err:j.detail||'불러오지 못했어요'}}catch(e){cache[c.id]={err:'서버에 연결하지 못했어요'}}})));render()}
+await Promise.all(a.filter(c=>c.p==='x'&&/^\w{1,15}$/.test(handle(c))).map(async c=>{const u=handle(c);try{const r=await fetch(srv()+'/xfeed?'+new URLSearchParams({user:u,key:ls('mh_key')}));const j=await r.json();if(r.ok&&j.items&&j.items.length){cache['X:'+u]=j;ls('mh_x_'+u,JSON.stringify(j))}else cache['X:'+u]=xold(u)||{err:j.detail||'불러오지 못했어요'}}catch(e){cache['X:'+u]=xold(u)||{err:'서버에 연결하지 못했어요'}}}).concat(a.filter(c=>c.id).map(async c=>{try{const r=await fetch(srv()+'/feed?'+new URLSearchParams({channel_id:c.id,key:ls('mh_key')}));const j=await r.json();cache[c.id]=r.ok?j:{err:j.detail||'불러오지 못했어요'}}catch(e){cache[c.id]={err:'서버에 연결하지 못했어요'}}})));render()}
 $('reload').onclick=refresh;
 function say(t,bad){const e=$('detect');e.textContent=t;e.style.color=bad?'var(--danger)':'';e.style.fontWeight=bad?'700':''}
 $('add').onclick=async()=>{const d=detect($('cid').value);if(!d){say('링크를 확인해 주세요.',true);return}

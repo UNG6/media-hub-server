@@ -11,6 +11,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import uuid
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -132,7 +135,6 @@ def _pot_setup() -> None:
         POT["state"] = "준비 못 함: " + str(e)[-300:]
 
 
-import threading  # noqa: E402
 threading.Thread(target=_pot_setup, daemon=True).start()
 
 # 유튜브가 막으면 다른 접속 방식(클라이언트)으로 차례대로 다시 해 본다.
@@ -145,7 +147,7 @@ def is_blocked(err: str) -> bool:
             or "requested format is not available" in e or "po token" in e)
 
 
-def run(cmd: list[str], timeout: int, client: str | None = None) -> subprocess.CompletedProcess:
+def run(cmd: list[str], timeout: int, client: str | None = None, job: dict | None = None) -> subprocess.CompletedProcess:
     if cmd and cmd[0] == "yt-dlp":
         extra = ["--force-ipv4"]
         if FFMPEG:
@@ -162,16 +164,32 @@ def run(cmd: list[str], timeout: int, client: str | None = None) -> subprocess.C
         if client:
             extra += ["--extractor-args", f"youtube:player_client={client}"]
         cmd = [sys.executable, "-m", "yt_dlp"] + extra + cmd[1:]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if job is None:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    job["proc"] = p
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.communicate()
+        raise
+    finally:
+        job["proc"] = None
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
-def run_yt(cmd: list[str], timeout: int, cleanup=None) -> subprocess.CompletedProcess:
+def run_yt(cmd: list[str], timeout: int, cleanup=None, job: dict | None = None) -> subprocess.CompletedProcess:
     """막히면 클라이언트를 바꿔 가며 다시 시도한다."""
     r = None
-    for c in CLIENTS:
+    for i, c in enumerate(CLIENTS, 1):
+        if job is not None:
+            if job.get("state") == "cancel":
+                break
+            job["msg"] = f"유튜브에서 받는 중이에요 (방식 {i}/{len(CLIENTS)})"
         if cleanup:
             cleanup()
-        r = run(cmd, timeout, c)
+        r = run(cmd, timeout, c, job)
         if r.returncode == 0 or not is_blocked(r.stderr):
             return r
     return r
@@ -211,14 +229,7 @@ def health():
     return {"ok": True, "service": "media-hub-server", "po_token": POT["state"]}
 
 
-@app.get("/download")
-def download(
-    url: str,
-    key: str,
-    quality: str = "720",
-    start: str | None = None,
-    end: str | None = None,
-):
+def prepare(url, key, quality, start, end):
     check_key(key)
     m = YT_ID.search(url) or (re.fullmatch(r"[\w-]{11}", url) and re.match(r"([\w-]{11})", url))
     if not m:
@@ -231,7 +242,6 @@ def download(
         raise HTTPException(400, "끝 시간이 시작보다 뒤여야 해요.")
     if s is not None and e is not None and (e - s) > MAX_MINUTES * 60:
         raise HTTPException(400, f"한 번에 {MAX_MINUTES}분까지만 받을 수 있어요.")
-
     work = tempfile.mkdtemp(prefix="mh_")
     cmd = ["yt-dlp", "--no-playlist", "--no-progress", "--restrict-filenames",
            "-o", os.path.join(work, "%(title).80s.%(ext)s")]
@@ -246,30 +256,120 @@ def download(
         b = fmt(e) if e is not None else "inf"
         cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts"]
     cmd.append(f"https://www.youtube.com/watch?v={vid}")
+    return work, cmd, s, e
 
+
+def execute(work, cmd, s, e, job=None):
+    """영상을 받아서 (경로, 파일 이름)을 돌려준다. 실패하면 HTTPException."""
     def clean():
         for f in os.listdir(work):
             try:
                 os.remove(os.path.join(work, f))
             except OSError:
                 pass
-
     try:
-        r = run_yt(cmd, timeout=1500, cleanup=clean)
+        r = run_yt(cmd, timeout=1500, cleanup=clean, job=job)
     except subprocess.TimeoutExpired:
-        shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(504, "너무 오래 걸려서 멈췄어요. 구간을 짧게 하거나 화질을 낮춰 주세요.")
+    if job is not None and job.get("state") == "cancel":
+        raise HTTPException(499, "받기를 취소했어요.")
     files = [f for f in os.listdir(work) if not f.endswith((".part", ".ytdl"))]
     if r.returncode != 0 or not files:
-        shutil.rmtree(work, ignore_errors=True)
+        if job is not None:
+            job["detail"] = (r.stderr or "").strip().splitlines()[-1:] and (r.stderr or "").strip().splitlines()[-1][:300]
         raise HTTPException(502, friendly(r.stderr))
     path = os.path.join(work, max(files, key=lambda f: os.path.getsize(os.path.join(work, f))))
     name = os.path.basename(path)
     if s is not None or e is not None:
         stem, ext = os.path.splitext(name)
         name = f"{stem}_{(fmt(s) if s is not None else '0.00').replace(':', '.')}-{(fmt(e) if e is not None else 'end').replace(':', '.')}{ext}"
+    return path, name
+
+
+@app.get("/download")
+def download(url: str, key: str, quality: str = "720", start: str | None = None, end: str | None = None):
+    work, cmd, s, e = prepare(url, key, quality, start, end)
+    try:
+        path, name = execute(work, cmd, s, e)
+    except HTTPException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
     return FileResponse(path, filename=name, media_type="application/octet-stream",
                         background=BackgroundTask(shutil.rmtree, work, True))
+
+
+# 오래 걸리는 받기는 작업으로 돌린다: 시작 → 상태 확인 → 파일 받기. 연결이 오래 붙잡혀 끊기는 일을 막는다.
+JOBS: dict[str, dict] = {}
+
+
+def _gc_jobs():
+    now = time.time()
+    for jid, j in list(JOBS.items()):
+        if now - j["t0"] > 3600 and j["state"] != "run":
+            shutil.rmtree(j["work"], ignore_errors=True)
+            JOBS.pop(jid, None)
+
+
+@app.get("/job/start")
+def job_start(url: str, key: str, quality: str = "720", start: str | None = None, end: str | None = None):
+    _gc_jobs()
+    if sum(1 for j in JOBS.values() if j["state"] == "run") >= 2:
+        raise HTTPException(429, "이미 받고 있는 영상이 있어요. 끝난 뒤에 다시 해 주세요.")
+    work, cmd, s, e = prepare(url, key, quality, start, end)
+    jid = uuid.uuid4().hex
+    job = {"state": "run", "msg": "준비 중이에요", "t0": time.time(), "work": work, "proc": None}
+    JOBS[jid] = job
+
+    def go():
+        try:
+            job["path"], job["name"] = execute(work, cmd, s, e, job)
+            if job["state"] != "cancel":
+                job["state"], job["msg"] = "done", "다 받았어요"
+        except HTTPException as ex:
+            if job["state"] != "cancel":
+                job["state"], job["msg"] = "err", ex.detail
+        except Exception as ex:  # noqa: BLE001
+            job["state"], job["msg"] = "err", "서버에서 문제가 생겼어요."
+            job["detail"] = str(ex)[:300]
+    threading.Thread(target=go, daemon=True).start()
+    return {"id": jid}
+
+
+def _job(jid: str, key: str) -> dict:
+    check_key(key)
+    j = JOBS.get(jid)
+    if not j:
+        raise HTTPException(404, "작업을 찾지 못했어요. 서버가 다시 켜졌을 수 있어요. 다시 받아 주세요.")
+    return j
+
+
+@app.get("/job/{jid}")
+def job_status(jid: str, key: str):
+    j = _job(jid, key)
+    return {"state": j["state"], "msg": j["msg"], "sec": int(time.time() - j["t0"]),
+            "detail": j.get("detail") or "", "po_token": POT.get("state")}
+
+
+@app.get("/job/{jid}/file")
+def job_file(jid: str, key: str):
+    j = _job(jid, key)
+    if j["state"] != "done":
+        raise HTTPException(409, "아직 준비되지 않았어요.")
+    return FileResponse(j["path"], filename=j["name"], media_type="application/octet-stream")
+
+
+@app.get("/job/{jid}/cancel")
+def job_cancel(jid: str, key: str):
+    j = _job(jid, key)
+    if j["state"] == "run":
+        j["state"], j["msg"] = "cancel", "받기를 취소했어요."
+        p = j.get("proc")
+        if p:
+            try:
+                p.kill()
+            except Exception:  # noqa: BLE001
+                pass
+    return {"ok": True}
 
 
 CID_PATTERNS = [re.compile(x) for x in (
