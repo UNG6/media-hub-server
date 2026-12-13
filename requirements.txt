@@ -3,3 +3,4 @@ uvicorn[standard]
 yt-dlp[default]
 imageio-ffmpeg
 deno
+bgutil-ytdlp-pot-provider==2.0.2

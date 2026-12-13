@@ -88,6 +88,53 @@ def _deno() -> str | None:
 DENO = _deno()
 PROXY = os.environ.get("YTDLP_PROXY", "").strip()
 
+# 유튜브 확인(PO 토큰)을 대신 만들어 주는 공개 프로그램 bgutil-ytdlp-pot-provider.
+# 서버가 켜질 때 한 번 받아서 준비하고, 준비되면 yt-dlp가 알아서 쓴다.
+POT_HOME = os.path.join(os.path.expanduser("~"), "bgutil-ytdlp-pot-provider", "server")
+POT = {"state": "준비 전"}
+
+
+def _pot_ready() -> bool:
+    return (os.path.isfile(os.path.join(POT_HOME, "src", "generate_once.ts"))
+            and os.path.isdir(os.path.join(POT_HOME, "node_modules")))
+
+
+def _pot_setup() -> None:
+    if os.environ.get("POT_DISABLE"):
+        POT["state"] = "꺼 둠"
+        return
+    if _pot_ready():
+        POT["state"] = "준비됨"
+        return
+    if not DENO or not shutil.which("git"):
+        POT["state"] = "준비 못 함: deno나 git이 없어요"
+        return
+    POT["state"] = "준비 중"
+    repo = os.path.dirname(POT_HOME)
+    try:
+        if not os.path.isdir(repo):
+            r = subprocess.run(["git", "clone", "--depth", "1", "--branch", "2.0.2",
+                                "https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git", repo],
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0:
+                shutil.rmtree(repo, ignore_errors=True)
+                subprocess.run(["git", "clone", "--depth", "1",
+                                "https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git", repo],
+                               capture_output=True, text=True, timeout=300, check=True)
+        env = dict(os.environ, DENO_NO_PROMPT="1", DENO_NO_UPDATE_CHECK="1")
+        r = subprocess.run([DENO, "install", "--allow-scripts=npm:canvas", "--frozen"], cwd=POT_HOME,
+                           capture_output=True, text=True, timeout=900, env=env)
+        if r.returncode != 0:
+            r = subprocess.run([DENO, "install", "--allow-scripts=npm:canvas"], cwd=POT_HOME,
+                               capture_output=True, text=True, timeout=900, env=env)
+        POT["state"] = "준비됨" if _pot_ready() else "준비 못 함: " + (r.stderr or r.stdout)[-300:]
+    except Exception as e:
+        POT["state"] = "준비 못 함: " + str(e)[-300:]
+
+
+import threading  # noqa: E402
+threading.Thread(target=_pot_setup, daemon=True).start()
+
 # 유튜브가 막으면 다른 접속 방식(클라이언트)으로 차례대로 다시 해 본다.
 CLIENTS = [None, "tv,web_safari", "mweb", "android_vr,tv_downgraded", "web_embedded"]
 
@@ -110,6 +157,8 @@ def run(cmd: list[str], timeout: int, client: str | None = None) -> subprocess.C
         cookies = os.environ.get("COOKIES_FILE")
         if cookies and os.path.exists(cookies):
             extra += ["--cookies", cookies]
+        if POT.get("state") == "준비됨":
+            extra += ["--extractor-args", f"youtubepot-bgutilscript:server_home={POT_HOME}"]
         if client:
             extra += ["--extractor-args", f"youtube:player_client={client}"]
         cmd = [sys.executable, "-m", "yt_dlp"] + extra + cmd[1:]
@@ -131,7 +180,8 @@ def run_yt(cmd: list[str], timeout: int, cleanup=None) -> subprocess.CompletedPr
 def friendly(err: str) -> str:
     e = err.lower()
     if is_blocked(err):
-        return "유튜브가 이 서버를 로봇으로 보고 막았어요. 여러 방식으로 다시 시도했지만 안 됐어요. 잠시 뒤에 다시 해 보세요."
+        return "유튜브가 이 서버를 로봇으로 보고 막았어요. 여러 방식으로 다시 시도했지만 안 됐어요. 잠시 뒤에 다시 해 보세요." + (
+            "" if POT.get("state") == "준비됨" else " (확인 통과 프로그램: " + POT.get("state", "") + ")")
     if "private video" in e:
         return "비공개 영상이라 받을 수 없어요."
     if "age-restricted" in e or "confirm your age" in e or "age restricted" in e:
@@ -153,12 +203,12 @@ def home():
         with open(PAGE, encoding="utf-8") as f:
             html = f.read().replace("<!--MH_SELF-->", "<script>window.MH_SELF=1</script>", 1)
         return HTMLResponse(html)
-    return {"ok": True, "service": "media-hub-server"}
+    return {"ok": True, "service": "media-hub-server", "po_token": POT["state"]}
 
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "media-hub-server"}
+    return {"ok": True, "service": "media-hub-server", "po_token": POT["state"]}
 
 
 @app.get("/download")
